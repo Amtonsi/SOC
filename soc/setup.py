@@ -72,14 +72,24 @@ def manager(first=False, rotate=False):
             request(c.get("/security/users/me"))
 
     ready("Manager roles", admin_check, 30)
-    with wazuh.api() as c:
-        request(c.get("/agents", params={"limit": 1}))
-        request(c.get("/syscollector/000/packages", params={"limit": 1}))
-        if (
-            c.get("/security/users?user_ids=1").status_code != 403
-            or c.get("/manager/configuration").status_code != 403
-        ):
-            raise ValueError("Ожидался запрет чтения пользователей")
+    # The Manager can invalidate a token minted during the same second as an RBAC change.
+    # Reauthenticate the reader only. Never replay a role or password write.
+    for attempt in range(4):
+        try:
+            with wazuh.api() as c:
+                request(c.get("/agents", params={"limit": 1}))
+                request(c.get("/syscollector/000/packages", params={"limit": 1}))
+                for path in ("/security/users?user_ids=1", "/manager/configuration"):
+                    denied = c.get(path)
+                    if denied.status_code != 403:
+                        denied.raise_for_status()
+                        raise ValueError("Ожидался запрет чтения параметров Wazuh API")
+            break
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 401 or attempt == 3:
+                raise
+            print("Waiting for Manager reader after role update", flush=True)
+            time.sleep(2)
     print("Wazuh API personal service passwords verified, read access scoped")
 
 
