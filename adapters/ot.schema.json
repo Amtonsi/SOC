@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:soc:input:ot:1",
+  "title": "Пассивные события АСУ ТП",
+  "description": "Рекомендуемый формат входа. Примеры синтетические. Принимайте только согласованный поток от датчика. Зарегистрируйте датчик и назначьте площадку. Измерения и тревоги различайте по alarm. Платформа не опрашивает контроллеры.",
+  "type": "object",
+  "required": [
+    "ts",
+    "sensor",
+    "protocol"
+  ],
+  "properties": {
+    "ts": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time",
+      "description": "Время наблюдения, RFC 3339 с часовым поясом"
+    },
+    "sensor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "protocol": {
+      "type": "string",
+      "minLength": 1
+    },
+    "uid": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Устойчивый идентификатор сообщения у источника"
+    },
+    "alarm": {
+      "type": "boolean"
+    },
+    "src": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dst": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dport": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "operation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "examples": [
+    {
+      "ts": "2026-01-15T08:00:00Z",
+      "sensor": "passive-1",
+      "protocol": "Modbus/TCP",
+      "operation": "observation",
+      "alarm": false
+    },
+    {
+      "ts": "2026-01-15T08:02:30Z",
+      "sensor": "passive-1",
+      "protocol": "OPC UA",
+      "message": "Сигнал учебного датчика",
+      "alarm": true
+    }
+  ],
+  "x-soc": {
+    "instruction": "Принимайте только согласованный поток от датчика. Зарегистрируйте датчик и назначьте площадку. Измерения и тревоги различайте по alarm. Платформа не опрашивает контроллеры.",
+    "asset": {
+      "id": "fixture-ot",
+      "site": "main",
+      "zone": "OT",
+      "segment": "QA",
+      "kind": "Пассивные события АСУ ТП",
+      "name": "Проверка Пассивные события АСУ ТП",
+      "object": "Учебная площадка",
+      "address": "192.0.2.60"
+    },
+    "synthetic": true,
+    "normalized_fields": [
+      "sensor",
+      "protocol",
+      "src",
+      "dst",
+      "dport",
+      "operation",
+      "message",
+      "alarm"
+    ],
+    "expected_kinds": [
+      "ot.observation",
+      "ot.alert"
+    ],
+    "feed": {
+      "asset": "fixture-ot",
+      "days": 1,
+      "label": "sample-ot",
+      "synthetic": true,
+      "source": "ot"
+    },
+    "syslog_route": {
+      "network": "192.0.2.60/32",
+      "transport": "tls",
+      "encoding": "utf-8",
+      "synthetic": true,
+      "asset": "fixture-ot",
+      "source": "ot"
+    }
+  }
+}

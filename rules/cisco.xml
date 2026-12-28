@@ -1,0 +1,22 @@
+<group name="soc,cisco_asa,">
+  <!-- The receiver has already checked the device and normalized the denied flow. -->
+  <rule id="100200" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="soc_inbound.kind" type="pcre2">^network\.deny$</field>
+    <field name="soc_inbound.code" type="pcre2">^106023$</field>
+    <description>Cisco ASA ACL denial $(soc_inbound.src) to $(soc_inbound.dst):$(soc_inbound.dport).</description>
+    <group>access_denied,</group>
+  </rule>
+  <!-- flow contains appliance ID and the actual blocked source, not the UDP relay. -->
+  <rule id="100201" level="10" frequency="10" timeframe="60">
+    <if_matched_sid>100200</if_matched_sid>
+    <same_field>soc_inbound.flow</same_field>
+    <description>Repeated ACL denials on $(soc_inbound.device) from $(soc_inbound.src).</description>
+    <group>asa_repeated_denies,</group>
+  </rule>
+  <rule id="110880" level="8">
+    <decoded_as>json</decoded_as>
+    <field name="soc_inbound.kind" type="pcre2">^protection\.detection$</field>
+    <description>Endpoint protection detection via $(soc_inbound.device).</description>
+  </rule>
+</group>

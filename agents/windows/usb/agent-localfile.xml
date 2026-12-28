@@ -1,0 +1,6 @@
+<!-- Add this block once, inside the existing ossec_config or group agent_config. -->
+<localfile>
+  <location>C:\SIEM-Audit\USB\logs\usb-storage-*.jsonl</location>
+  <log_format>json</log_format>
+  <only-future-events>no</only-future-events>
+</localfile>

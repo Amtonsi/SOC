@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 275" role="img" aria-labelledby="title-usb">
+<title id="title-usb">Наблюдение при старте и отдельный непрерывный сеанс СНИ</title>
+<text x="22" y="28" font-size="13" fill="#526c7d" font-weight="580">01   Начальная инвентаризация</text>
+<text x="459" y="28" font-size="13" fill="#526c7d" font-weight="580">02   Наблюдение после стабилизации</text>
+<rect x="24" y="82" width="397" height="59" rx="8" fill="#fff1db" stroke="#ddba89"/>
+<rect x="454" y="82" width="500" height="59" rx="8" fill="#def6f0" stroke="#8acbc1"/>
+<path d="M42 112H934" stroke="#7898a9" stroke-width="2"/><path fill="#7898a9" d="M945 112L932 105V119Z"/>
+<path d="M194 112H342" stroke="#a6680d" stroke-width="4" stroke-dasharray="6 5"/>
+<path d="M525 112H824" stroke="#007e73" stroke-width="4"/>
+<g transform="translate(56 112)"><path d="M0 -35V32" stroke="#8aabba"/><circle r="7" fill="#12344b" stroke="white" stroke-width="3"/><text x="0" y="-48" fill="#18374a" font-weight="620" text-anchor="middle" font-size="14">Старт</text></g>
+<g transform="translate(194 112)"><path d="M0 -35V32" stroke="#8aabba"/><circle r="7" fill="#a6680d" stroke="white" stroke-width="3"/><text x="0" y="-48" fill="#18374a" font-weight="620" text-anchor="middle" font-size="14">Носитель виден</text></g>
+<g transform="translate(342 112)"><path d="M0 -35V32" stroke="#8aabba"/><circle r="7" fill="#a6680d" stroke="white" stroke-width="3"/><text x="0" y="-48" fill="#18374a" font-weight="620" text-anchor="middle" font-size="14">Отключение</text></g>
+<g transform="translate(525 112)"><path d="M0 -35V32" stroke="#8aabba"/><circle r="7" fill="#007e73" stroke="white" stroke-width="3"/><text x="0" y="-48" fill="#18374a" font-weight="620" text-anchor="middle" font-size="14">Подключение</text></g>
+<g transform="translate(675 112)"><path d="M0 -35V32" stroke="#8aabba"/><circle r="7" fill="#12344b" stroke="white" stroke-width="3"/><text x="0" y="-48" fill="#18374a" font-weight="620" text-anchor="middle" font-size="14">Доступ к файлу</text></g>
+<g transform="translate(824 112)"><path d="M0 -35V32" stroke="#8aabba"/><circle r="7" fill="#007e73" stroke="white" stroke-width="3"/><text x="0" y="-48" fill="#18374a" font-weight="620" text-anchor="middle" font-size="14">Отключение</text></g>
+<path d="M56 151V159H421V151M525 151V159H824V151" fill="none" stroke="#54748a" stroke-width="1.5"/>
+<g font-size="15" font-weight="580" text-anchor="middle"><text x="237" y="183" fill="#774610">Первые 120 секунд</text><text x="675" y="183" fill="#085f57">Известная длительность</text></g>
+<g font-size="14" fill="#38566b" text-anchor="middle"><text x="237" y="206">Начало фактического сеанса неизвестно</text><text x="675" y="206">Подтверждён факт доступа, результат не установлен</text></g>
+<path d="M24 225H954" stroke="#c3d6e0"/><text x="24" y="252" font-size="13" fill="#395871">После пропуска начинается новое наблюдение с защитным интервалом 30 секунд.</text>
+</svg>

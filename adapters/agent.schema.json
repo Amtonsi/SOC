@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:soc:input:agent:1",
+  "title": "Состояние агента Wazuh",
+  "description": "Рекомендуемый формат входа. Примеры синтетические. Внутренний опрос Wazuh API. Сопоставьте ID агента со стабильным id актива. Проверьте время регистрации, группу и полноту инвентаризации после следующего цикла опроса.",
+  "type": "object",
+  "required": [
+    "ts",
+    "id",
+    "status"
+  ],
+  "properties": {
+    "ts": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time",
+      "description": "Время наблюдения, RFC 3339 с часовым поясом"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "active",
+        "disconnected",
+        "never_connected",
+        "pending",
+        "missing",
+        "inventory"
+      ]
+    },
+    "uid": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Устойчивый идентификатор сообщения у источника"
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "maxItems": 10000
+    }
+  },
+  "examples": [
+    {
+      "ts": "2026-01-15T08:00:00Z",
+      "id": "091",
+      "status": "active"
+    },
+    {
+      "ts": "2026-01-15T08:02:30Z",
+      "id": "091",
+      "status": "inventory",
+      "complete": false,
+      "packages": []
+    }
+  ],
+  "x-soc": {
+    "instruction": "Внутренний опрос Wazuh API. Сопоставьте ID агента со стабильным id актива. Проверьте время регистрации, группу и полноту инвентаризации после следующего цикла опроса.",
+    "asset": {
+      "id": "fixture-agent",
+      "site": "main",
+      "zone": "IT",
+      "segment": "QA",
+      "kind": "Состояние агента Wazuh",
+      "name": "Проверка Состояние агента Wazuh",
+      "object": "Учебная площадка",
+      "address": "192.0.2.62",
+      "agent": "091"
+    },
+    "synthetic": true,
+    "normalized_fields": [
+      "id",
+      "status",
+      "complete",
+      "packages"
+    ],
+    "expected_kinds": [
+      "agent.active",
+      "agent.inventory"
+    ],
+    "internal": true
+  }
+}

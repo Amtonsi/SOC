@@ -1,0 +1,105 @@
+worker_processes 2;
+pid /var/run/nginx.pid;
+events { worker_connections 2048; }
+http {
+  include /etc/nginx/mime.types;
+  server_tokens off;
+  access_log off;
+  error_log /dev/stderr warn;
+  client_max_body_size 2m;
+  client_body_timeout 20s;
+  client_header_timeout 10s;
+  keepalive_timeout 30s;
+  limit_req_zone $binary_remote_addr zone=login:4m rate=12r/m;
+  resolver 127.0.0.11 ipv6=off valid=15s;
+  map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+  map $http_origin $cross_origin { default 1; "" 0; @ORIGINS@ }
+  map $http_cookie $native_cookies {
+    default $http_cookie;
+    "~*^(?<before_soc>.*?)(?:__Host-SOC=[^;]*)(?<after_soc>.*)$" "$before_soc$after_soc";
+  }
+  map $request_uri $native_visit {
+    default "";
+    ~^/wazuh/app/ wazuh;
+    ~^/zabbix/index_http.php zabbix;
+  }
+  server {
+    listen 443 ssl;
+    ssl_certificate /etc/nginx/edge.pem;
+    ssl_certificate_key /etc/nginx/edge.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_tickets off;
+    ssl_session_cache shared:SOC:8m;
+    server_name @NAMES@;
+    @NETWORKS@
+    deny all;
+    set $portal http://soc:8080;
+    set $wd https://wazuh.dashboard:5601;
+    set $zw http://zabbix-web:8080;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy same-origin always;
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header Strict-Transport-Security "max-age=86400" always;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_read_timeout 65s;
+    location = /api/login {
+      if ($cross_origin) { return 403; }
+      limit_req zone=login burst=6 nodelay;
+      limit_req_status 429;
+      proxy_pass $portal;
+    }
+    location = /_native {
+      internal;
+      proxy_pass $portal/internal/authorize;
+      proxy_pass_request_body off;
+      proxy_set_header Content-Length "";
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Audit-Native 1;
+      proxy_set_header X-Native-Context $native_visit;
+    }
+    location ^~ /internal { return 404; }
+    location ^~ /wazuh/ {
+      if ($cross_origin) { return 403; }
+      auth_request /_native;
+      include /etc/nginx/wazuh-auth.conf;
+      proxy_set_header Cookie $native_cookies;
+      proxy_set_header securitytenant "";
+      proxy_set_header Host $http_host;
+      proxy_set_header X-Forwarded-Proto https;
+      proxy_set_header X-Forwarded-Host $http_host;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection $connection_upgrade;
+      proxy_ssl_server_name on;
+      proxy_ssl_name wazuh.dashboard;
+      proxy_ssl_trusted_certificate /etc/nginx/ca.pem;
+      proxy_ssl_verify on;
+      proxy_cookie_path / /wazuh/;
+      proxy_pass $wd;
+    }
+    location ^~ /zabbix/ {
+      if ($cross_origin) { return 403; }
+      auth_request /_native;
+      include /etc/nginx/zabbix-auth.conf;
+      proxy_set_header Cookie $native_cookies;
+      proxy_set_header Host $http_host;
+      proxy_set_header X-Forwarded-Proto https;
+      proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_set_header Remote-User "";
+      proxy_set_header Auth-User "";
+      proxy_cookie_path / /zabbix/;
+      proxy_cookie_flags ~ secure httponly samesite=strict;
+      proxy_redirect ~^https?://[^/]+/(.*)$ /zabbix/$1;
+      proxy_redirect ~^/(.*)$ /zabbix/$1;
+      rewrite ^/zabbix/(.*)$ /$1 break;
+      proxy_pass $zw;
+    }
+    location / {
+      if ($cross_origin) { return 403; }
+      proxy_pass $portal;
+    }
+  }
+}

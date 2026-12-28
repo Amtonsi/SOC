@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:soc:input:usb:1",
+  "title": "СНИ и USB",
+  "description": "Рекомендуемый формат входа. Примеры синтетические. Подключите журнал usb_storage с наблюдателем. Начальное наличие и появление после пропуска отмечайте разными действиями. Для файлового события нужны согласованный аудит и совпадение тома либо идентификатора.",
+  "type": "object",
+  "required": [
+    "action",
+    "observed_at"
+  ],
+  "properties": {
+    "action": {
+      "enum": [
+        "connected",
+        "disconnected",
+        "present_on_start",
+        "present_after_gap",
+        "collector_ready",
+        "collector_heartbeat",
+        "collector_gap",
+        "metadata"
+      ]
+    },
+    "observed_at": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time",
+      "description": "Время наблюдения, RFC 3339 с часовым поясом"
+    },
+    "ts": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time",
+      "description": "Время наблюдения, RFC 3339 с часовым поясом"
+    },
+    "uid": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Устойчивый идентификатор сообщения у источника"
+    },
+    "serial": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "drives": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "maxItems": 26
+    },
+    "device_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "if": {
+    "properties": {
+      "action": {
+        "pattern": "^collector_"
+      }
+    }
+  },
+  "else": {
+    "required": [
+      "device_id"
+    ]
+  },
+  "examples": [
+    {
+      "device_id": "USBSTOR\\DISK&VEN_TEST\\SAMPLE001",
+      "serial": "SAMPLE001",
+      "model": "Виртуальный СНИ",
+      "drives": [
+        "E:"
+      ],
+      "action": "connected",
+      "observed_at": "2026-01-15T08:00:00Z"
+    },
+    {
+      "device_id": "USBSTOR\\DISK&VEN_TEST\\SAMPLE001",
+      "serial": "SAMPLE001",
+      "model": "Виртуальный СНИ",
+      "drives": [
+        "E:"
+      ],
+      "action": "disconnected",
+      "observed_at": "2026-01-15T08:02:30Z"
+    }
+  ],
+  "x-soc": {
+    "instruction": "Подключите журнал usb_storage с наблюдателем. Начальное наличие и появление после пропуска отмечайте разными действиями. Для файлового события нужны согласованный аудит и совпадение тома либо идентификатора.",
+    "asset": {
+      "id": "fixture-usb",
+      "site": "main",
+      "zone": "IT",
+      "segment": "QA",
+      "kind": "СНИ и USB",
+      "name": "Проверка СНИ и USB",
+      "object": "Учебная площадка",
+      "address": "192.0.2.54"
+    },
+    "synthetic": true,
+    "normalized_fields": [
+      "action",
+      "device_id",
+      "serial",
+      "model",
+      "volume",
+      "drive",
+      "drives",
+      "reason",
+      "observed_at"
+    ],
+    "expected_kinds": [
+      "usb.connected",
+      "usb.disconnected"
+    ],
+    "feed": {
+      "asset": "fixture-usb",
+      "days": 1,
+      "label": "sample-usb",
+      "synthetic": true,
+      "source": "usb"
+    },
+    "syslog_route": {
+      "network": "192.0.2.54/32",
+      "transport": "tls",
+      "encoding": "utf-8",
+      "synthetic": true,
+      "asset": "fixture-usb",
+      "source": "usb"
+    }
+  }
+}

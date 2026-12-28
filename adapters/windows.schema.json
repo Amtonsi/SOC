@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:soc:input:windows:1",
+  "title": "Журналы Windows",
+  "description": "Рекомендуемый формат входа. Примеры синтетические. Зарегистрируйте ID агента Wazuh. Используйте каналы Security, System, Application, на XP — WinEvtLog. Контролируйте политику аудита и полноту SID отдельно.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "win"
+      ],
+      "properties": {
+        "win": {
+          "type": "object",
+          "required": [
+            "system"
+          ],
+          "properties": {
+            "system": {
+              "type": "object",
+              "required": [
+                "eventID",
+                "channel",
+                "systemTime"
+              ],
+              "properties": {
+                "eventID": {
+                  "oneOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^[0-9]+$"
+                    }
+                  ]
+                },
+                "channel": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "systemTime": {
+                  "type": "string",
+                  "minLength": 1,
+                  "format": "date-time",
+                  "description": "Время наблюдения, RFC 3339 с часовым поясом"
+                },
+                "providerName": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "eventRecordID": {
+                  "type": [
+                    "string",
+                    "integer"
+                  ]
+                }
+              }
+            },
+            "eventdata": {
+              "type": "object",
+              "properties": {
+                "targetUserName": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "targetDomainName": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "targetUserSid": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "targetSid": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "subjectUserName": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "subjectUserSid": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "memberSid": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "objectName": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "deviceId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "ipAddress": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "taskName": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "serviceName": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "status": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "ts": {
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "description": "Время наблюдения, RFC 3339 с часовым поясом"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Устойчивый идентификатор сообщения у источника"
+        },
+        "metadata_only": {
+          "type": "boolean"
+        }
+      }
+    },
+    {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "WinEvtLog:"
+    }
+  ],
+  "examples": [
+    {
+      "win": {
+        "system": {
+          "eventID": 4624,
+          "channel": "Security",
+          "systemTime": "2026-01-15T08:00:00Z"
+        },
+        "eventdata": {
+          "targetUserName": "Дежурный",
+          "targetDomainName": "QA"
+        }
+      }
+    },
+    "2026-01-15T08:00:00Z WinEvtLog: Security: AUDIT_FAILURE(529): User Name: lab-user"
+  ],
+  "x-soc": {
+    "instruction": "Зарегистрируйте ID агента Wazuh. Используйте каналы Security, System, Application, на XP — WinEvtLog. Контролируйте политику аудита и полноту SID отдельно.",
+    "asset": {
+      "id": "fixture-windows",
+      "site": "main",
+      "zone": "IT",
+      "segment": "QA",
+      "kind": "Журналы Windows",
+      "name": "Проверка Журналы Windows",
+      "object": "Учебная площадка",
+      "address": "192.0.2.51",
+      "os": "Windows"
+    },
+    "synthetic": true,
+    "normalized_fields": [
+      "event_id",
+      "channel",
+      "user",
+      "targetsid",
+      "targetusersid",
+      "objectname",
+      "taskname",
+      "servicename",
+      "provider",
+      "record"
+    ],
+    "expected_kinds": [
+      "auth.success",
+      "auth.failure"
+    ],
+    "feed": {
+      "asset": "fixture-windows",
+      "days": 1,
+      "label": "sample-windows",
+      "synthetic": true,
+      "source": "windows"
+    },
+    "syslog_route": {
+      "network": "192.0.2.51/32",
+      "transport": "tls",
+      "encoding": "utf-8",
+      "synthetic": true,
+      "asset": "fixture-windows",
+      "source": "windows"
+    }
+  }
+}

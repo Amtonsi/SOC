@@ -1,0 +1,278 @@
+name: soc
+x-unit: &unit
+  restart: unless-stopped
+  pull_policy: never
+  networks: [core]
+  logging:
+    driver: local
+    options: {max-size: 20m, max-file: "4"}
+x-soc: &soc
+  <<: *unit
+  image: ${SOC_IMAGE:?}
+  init: true
+  read_only: true
+  tmpfs: ["/tmp:size=64M,mode=1777,noexec,nosuid"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  user: "11000:11000"
+  environment:
+    TZ: "${TZ}"
+    SOC_DB: db
+    SOC_CONFIG: /config
+  depends_on:
+    db: {condition: service_healthy}
+  mem_limit: 300m
+x-zbx: &zbx
+  <<: *unit
+  depends_on:
+    db: {condition: service_healthy}
+  volumes:
+    - ${SOC_HOME}/secrets/zabbix:/run/keys/zabbix:ro,z
+  environment: &zbenv
+    DB_SERVER_HOST: db
+    POSTGRES_USER: zabbix
+    POSTGRES_DB: zabbix
+    POSTGRES_PASSWORD_FILE: /run/keys/zabbix
+    TZ: "${TZ}"
+
+services:
+  db:
+    <<: *unit
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_USER: pgmaint
+      POSTGRES_PASSWORD_FILE: /run/keys/pgmaint
+      POSTGRES_DB: postgres
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --data-checksums"
+    command: ["postgres","-c","shared_buffers=${PG_BUFFER}MB","-c","max_connections=100","-c","log_min_error_statement=panic"]
+    mem_limit: ${PG_RAM}m
+    volumes:
+      - ${SOC_DATA}/pg:/var/lib/postgresql/data:z
+      - ${SOC_HOME}/config/init-db.sh:/docker-entrypoint-initdb.d/10-databases.sh:ro,z
+      - ${SOC_HOME}/secrets/pgmaint:/run/keys/pgmaint:ro,z
+      - ${SOC_HOME}/secrets/soc:/run/keys/soc:ro,z
+      - ${SOC_HOME}/secrets/zabbix:/run/keys/zabbix:ro,z
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U pgmaint -d postgres"]
+      interval: 5s
+      timeout: 4s
+      retries: 60
+
+  zabbix:
+    <<: *zbx
+    image: zabbix/zabbix-server-pgsql:alpine-7.0.33
+    mem_limit: 384m
+    environment:
+      <<: *zbenv
+      ZBX_CACHESIZE: "32M"
+      ZBX_STARTPOLLERS: "3"
+      ZBX_STARTPINGERS: "1"
+      ZBX_STARTDISCOVERERS: "0"
+      ZBX_STARTTRAPPERS: "2"
+      ZBX_HOUSEKEEPINGFREQUENCY: "1"
+    networks: [core,monitor]
+  zabbix-web:
+    <<: *zbx
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0.33
+    mem_limit: 256m
+    environment:
+      <<: *zbenv
+      ZBX_SERVER_HOST: zabbix
+      ZBX_SERVER_NAME: "SOC"
+      PHP_TZ: "${TZ}"
+      PHP_FPM_PM: ondemand
+  agent:
+    <<: *unit
+    image: zabbix/zabbix-agent2:alpine-7.0.33
+    group_add: ["11000"]
+    mem_limit: 144m
+    environment:
+      ZBX_HOSTNAME: "SOC sensor"
+      ZBX_SERVER_HOST: zabbix
+      ZBX_ACTIVE_ALLOW: "false"
+      ZBX_PASSIVE_ALLOW: "true"
+    volumes:
+      - ${SOC_DATA}/status:/monitor:ro,z
+    networks: [monitor]
+
+  wazuh.indexer:
+    <<: *unit
+    image: wazuh/wazuh-indexer:4.14.12
+    hostname: wazuh.indexer
+    mem_limit: ${IDX_RAM}m
+    cpus: "${IDX_CPU}"
+    ulimits:
+      memlock: {soft: -1, hard: -1}
+      nofile: {soft: 65536, hard: 65536}
+    environment:
+      OPENSEARCH_JAVA_OPTS: "-Xms${HEAP}m -Xmx${HEAP}m -XX:ActiveProcessorCount=${JAVA_CPU}"
+    volumes:
+      - ${SOC_DATA}/index:/var/lib/wazuh-indexer:z
+      - ${SOC_HOME}/certs/ca.pem:/usr/share/wazuh-indexer/config/certs/root-ca.pem:ro,z
+      - ${SOC_HOME}/certs/indexer.key:/usr/share/wazuh-indexer/config/certs/wazuh.indexer.key:ro,z
+      - ${SOC_HOME}/certs/indexer.pem:/usr/share/wazuh-indexer/config/certs/wazuh.indexer.pem:ro,z
+      - ${SOC_HOME}/certs/admin.pem:/usr/share/wazuh-indexer/config/certs/admin.pem:ro,z
+      - ${SOC_HOME}/certs/admin.key:/usr/share/wazuh-indexer/config/certs/admin-key.pem:ro,z
+      - ${SOC_HOME}/config/indexer.yml:/usr/share/wazuh-indexer/config/opensearch.yml:ro,z
+      - ${SOC_HOME}/secrets/internal_users.yml:/usr/share/wazuh-indexer/config/opensearch-security/internal_users.yml:ro,z
+
+  wazuh.manager:
+    <<: *unit
+    image: wazuh/wazuh-manager:4.14.12
+    hostname: wazuh.manager
+    mem_limit: ${MGR_RAM}m
+    networks: [core,ingress]
+    entrypoint: ["/bin/bash","/manager-start.sh"]
+    depends_on: [wazuh.indexer]
+    ulimits:
+      memlock: {soft: -1, hard: -1}
+      nofile: {soft: 655360, hard: 655360}
+    ports:
+      - "${SOURCE_IP}:${AGENT_PORT}:1514/tcp"
+      - "${SOURCE_IP}:${ENROLL_PORT}:1515/tcp"
+    environment:
+      INDEXER_URL: "https://wazuh.indexer:9200"
+      INDEXER_USERNAME: admin
+      FILEBEAT_SSL_VERIFICATION_MODE: full
+      SSL_CERTIFICATE_AUTHORITIES: /etc/ssl/root-ca.pem
+      SSL_CERTIFICATE: /etc/ssl/filebeat.pem
+      SSL_KEY: /etc/ssl/filebeat.key
+      API_USERNAME: wazuh-wui
+    volumes:
+      - ${SOC_DATA}/wapi:/var/ossec/api/configuration:z
+      - ${SOC_DATA}/wetc:/var/ossec/etc:z
+      - ${SOC_DATA}/wlogs:/var/ossec/logs:z
+      - ${SOC_DATA}/wqueue:/var/ossec/queue:z
+      - ${SOC_DATA}/wmulti:/var/ossec/var/multigroups:z
+      - ${SOC_DATA}/wint:/var/ossec/integrations:z
+      - ${SOC_DATA}/war:/var/ossec/active-response/bin:z
+      - ${SOC_DATA}/wal:/var/ossec/agentless:z
+      - ${SOC_DATA}/wmod:/var/ossec/wodles:z
+      - ${SOC_DATA}/fbetc:/etc/filebeat:z
+      - ${SOC_DATA}/fbdata:/var/lib/filebeat:z
+      - ${SOC_HOME}/certs/ca.pem:/etc/ssl/root-ca.pem:ro,z
+      - ${SOC_HOME}/certs/manager.pem:/etc/ssl/filebeat.pem:ro,z
+      - ${SOC_HOME}/certs/manager.key:/etc/ssl/filebeat.key:ro,z
+      - ${SOC_HOME}/config/manager-start.sh:/manager-start.sh:ro,z
+      - ${SOC_HOME}/config/legacy-xp.js:/soc-legacy.js:ro,z
+      - ${SOC_DATA}/spool/forward:/soc-syslog:ro,z
+      - ${SOC_HOME}/config/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro,z
+      - ${SOC_HOME}/secrets/enrollment:/wazuh-config-mount/etc/authd.pass:ro,z
+      - ${SOC_HOME}/certs/manager.pem:/wazuh-config-mount/etc/sslmanager.cert:ro,z
+      - ${SOC_HOME}/certs/manager.key:/wazuh-config-mount/etc/sslmanager.key:ro,z
+      - ${SOC_HOME}/certs/manager.pem:/wazuh-config-mount/api/configuration/ssl/server.crt:ro,z
+      - ${SOC_HOME}/certs/manager.key:/wazuh-config-mount/api/configuration/ssl/server.key:ro,z
+      - ${SOC_HOME}/rules:/wazuh-config-mount/etc/rules:ro,z
+      - ${SOC_HOME}/decoders:/wazuh-config-mount/etc/decoders:ro,z
+      - ${SOC_HOME}/secrets/indexer:/run/keys/indexer:ro,z
+      - ${SOC_HOME}/secrets/manager:/run/keys/manager:ro,z
+
+  wazuh.dashboard:
+    <<: *unit
+    image: wazuh/wazuh-dashboard:4.14.12
+    hostname: wazuh.dashboard
+    mem_limit: ${DASH_RAM}m
+    depends_on: [wazuh.manager, wazuh.indexer]
+    entrypoint: ["/bin/bash","/dashboard-start.sh"]
+    environment:
+      WAZUH_API_URL: https://wazuh.manager
+      DASHBOARD_USERNAME: kibanaserver
+      API_USERNAME: wazuh-wui
+      NODE_OPTIONS: "--max-old-space-size=${NODE_HEAP}"
+    volumes:
+      - ${SOC_HOME}/config/dashboard-start.sh:/dashboard-start.sh:ro,z
+      - ${SOC_HOME}/secrets/dashboard:/run/keys/dashboard:ro,z
+      - ${SOC_HOME}/secrets/manager:/run/keys/manager:ro,z
+      - ${SOC_HOME}/certs/ca.pem:/usr/share/wazuh-dashboard/certs/root-ca.pem:ro,z
+      - ${SOC_HOME}/certs/dashboard.pem:/usr/share/wazuh-dashboard/certs/wazuh-dashboard.pem:ro,z
+      - ${SOC_HOME}/certs/dashboard.key:/usr/share/wazuh-dashboard/certs/wazuh-dashboard-key.pem:ro,z
+      - ${SOC_HOME}/config/dashboard.yml:/usr/share/wazuh-dashboard/config/opensearch_dashboards.yml:ro,z
+      - ${SOC_DATA}/wdash:/usr/share/wazuh-dashboard/data/wazuh/config:z
+      - ${SOC_DATA}/wcustom:/usr/share/wazuh-dashboard/plugins/wazuh/public/assets/custom:z
+
+  soc:
+    <<: *soc
+    volumes:
+      - ${SOC_HOME}/config:/config:ro,z
+      - ${SOC_HOME}/secrets/soc:/run/keys/soc:ro,z
+      - ${SOC_HOME}/certs/ca.pem:/ca.pem:ro,z
+      - ${SOC_HOME}/certs/ldap-ca.pem:/ldap-ca.pem:ro,z
+      - ${SOC_DATA}/status:/status:ro,z
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/ready',timeout=3)"]
+      interval: 20s
+      retries: 5
+
+  worker:
+    <<: *soc
+    command: ["python","-m","soc.worker"]
+    group_add: ["999", "998", "1000"]
+    volumes:
+      - ${SOC_HOME}/config:/config:ro,z
+      - ${SOC_HOME}/secrets/soc:/run/keys/soc:ro,z
+      - ${SOC_HOME}/secrets/shipper:/run/keys/shipper:ro,z
+      - ${SOC_HOME}/secrets/zreader:/run/keys/zreader:ro,z
+      - ${SOC_HOME}/secrets/agentreader:/run/keys/agentreader:ro,z
+      - ${SOC_HOME}/certs/ca.pem:/ca.pem:ro,z
+      - ${SOC_HOME}/certs/edge.pem:/edge.pem:ro,z
+      - ${SOC_HOME}/certs/manager.pem:/manager.pem:ro,z
+      - ${SOC_HOME}/certs/indexer.pem:/indexer.pem:ro,z
+      - ${SOC_HOME}/certs/dashboard.pem:/dashboard.pem:ro,z
+      - ${SOC_HOME}/certs/admin.pem:/admin.pem:ro,z
+      - ${SOC_HOME}/certs/edge-ca.pem:/edge-ca.pem:ro,z
+      - ${SOC_DATA}/wlogs:/logs:ro,z
+      - ${SOC_DATA}/status:/status:z
+      - ${SOC_DATA}/spool:/spool:ro,z
+  receiver:
+    <<: *soc
+    command: ["python","-m","soc.receiver"]
+    group_add: ["999"]
+    networks: [core,ingress]
+    mem_limit: 160m
+    ports:
+      - "${SOURCE_IP}:${SYSLOG_UDP}:5514/udp"
+      - "${SOURCE_IP}:${SYSLOG_TCP}:5514/tcp"
+      - "${SOURCE_IP}:${SYSLOG_TLS}:6514/tcp"
+    volumes:
+      - ${SOC_HOME}/config:/config:ro,z
+      - ${SOC_HOME}/secrets/soc:/run/keys/soc:ro,z
+      - ${SOC_HOME}/certs/edge.pem:/edge.pem:ro,z
+      - ${SOC_HOME}/certs/edge.key:/edge.key:ro,z
+      - ${SOC_HOME}/certs/syslog-ca.pem:/syslog-ca.pem:ro,z
+      - ${SOC_DATA}/spool:/spool:z
+      - ${SOC_DATA}/status:/status:z
+
+  setup:
+    <<: *soc
+    profiles: ["ops"]
+    restart: "no"
+    command: ["python","-m","soc.setup"]
+    volumes:
+      - ${SOC_HOME}/config:/config:ro,z
+      - ${SOC_HOME}/secrets:/run/keys:ro,z
+      - ${SOC_HOME}/certs/ca.pem:/ca.pem:ro,z
+      - ${SOC_HOME}/dashboards:/dashboards:ro,z
+    user: "0:0"
+    cap_add: [DAC_OVERRIDE]
+
+  edge:
+    <<: *unit
+    image: nginx:1.30.9-alpine
+    restart: unless-stopped
+    networks: [core,ingress]
+    mem_limit: 96m
+    ports:
+      - "${ADMIN_IP}:${HTTPS_PORT}:443/tcp"
+    volumes:
+      - ${SOC_HOME}/config/nginx.conf:/etc/nginx/nginx.conf:ro,z
+      - ${SOC_HOME}/secrets/wazuh-auth.conf:/etc/nginx/wazuh-auth.conf:ro,z
+      - ${SOC_HOME}/secrets/zabbix-auth.conf:/etc/nginx/zabbix-auth.conf:ro,z
+      - ${SOC_HOME}/certs/ca.pem:/etc/nginx/ca.pem:ro,z
+      - ${SOC_HOME}/certs/edge.pem:/etc/nginx/edge.pem:ro,z
+      - ${SOC_HOME}/certs/edge.key:/etc/nginx/edge.key:ro,z
+
+networks:
+  core:
+    internal: true
+  ingress: {}
+  monitor: {}

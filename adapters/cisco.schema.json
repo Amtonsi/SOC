@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:soc:input:cisco:1",
+  "title": "Cisco ASA и IOS",
+  "description": "Рекомендуемый формат входа. Примеры синтетические. Сопоставьте адрес реального отправителя с межсетевым экраном. Для выноса очереди используйте relay. Проверьте код сообщения, направление и актив по журналу устройства. Для Catalyst требуется образец с конкретной версии IOS.",
+  "type": "string",
+  "minLength": 1,
+  "pattern": "%[A-Za-z0-9_]+-[0-9]-[A-Z0-9_]+:",
+  "examples": [
+    "<164>1 2026-01-15T08:00:00Z qa asa - - - %ASA-4-106023: Deny tcp src inside:198.51.100.4/4511 dst outside:203.0.113.10/22 by access-group \"LAB_IN\"",
+    "2026-01-15T08:00:00Z qa %LINK-3-UPDOWN: Interface Gi0/4, changed state to down"
+  ],
+  "x-soc": {
+    "instruction": "Сопоставьте адрес реального отправителя с межсетевым экраном. Для выноса очереди используйте relay. Проверьте код сообщения, направление и актив по журналу устройства. Для Catalyst требуется образец с конкретной версии IOS.",
+    "asset": {
+      "id": "fixture-cisco",
+      "site": "main",
+      "zone": "DMZ",
+      "segment": "QA",
+      "kind": "Cisco ASA и IOS",
+      "name": "Проверка Cisco ASA и IOS",
+      "object": "Учебная площадка",
+      "address": "192.0.2.56"
+    },
+    "synthetic": true,
+    "normalized_fields": [
+      "code",
+      "level",
+      "description",
+      "acl",
+      "src",
+      "sport",
+      "dst",
+      "dport",
+      "from_if",
+      "to_if",
+      "protocol",
+      "action",
+      "interface",
+      "state"
+    ],
+    "expected_kinds": [
+      "network.deny",
+      "network.link"
+    ],
+    "feed": {
+      "asset": "fixture-cisco",
+      "days": 1,
+      "label": "sample-cisco",
+      "synthetic": true,
+      "source": "cisco"
+    },
+    "syslog_route": {
+      "network": "192.0.2.56/32",
+      "transport": "tls",
+      "encoding": "utf-8",
+      "synthetic": true,
+      "asset": "fixture-cisco",
+      "source": "cisco"
+    }
+  }
+}

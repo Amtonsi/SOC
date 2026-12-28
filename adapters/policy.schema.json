@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:soc:input:policy:1",
+  "title": "PasswordPolicy Universal",
+  "description": "Рекомендуемый формат входа. Примеры синтетические. Извлеките сравнение командой python3 -m tools.policy. Укажите согласующего, номер заявки, исполнителя и фактическое действие. Храните подлинник отдельно. Выполнение и откат на АРМ проводит уполномоченный администратор.",
+  "type": "object",
+  "required": [
+    "ts",
+    "change",
+    "operator",
+    "approver",
+    "action",
+    "report_sha256",
+    "values"
+  ],
+  "properties": {
+    "ts": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time",
+      "description": "Время наблюдения, RFC 3339 с часовым поясом"
+    },
+    "change": {
+      "type": "string",
+      "minLength": 1
+    },
+    "operator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "approver": {
+      "type": "string",
+      "minLength": 1
+    },
+    "action": {
+      "enum": [
+        "review",
+        "applied",
+        "rollback",
+        "failed"
+      ]
+    },
+    "report_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "values": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "before",
+          "selected",
+          "after",
+          "result"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "before": {
+            "type": "string",
+            "minLength": 1
+          },
+          "selected": {
+            "type": "string",
+            "minLength": 1
+          },
+          "after": {
+            "type": "string",
+            "minLength": 1
+          },
+          "result": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "maxItems": 64,
+      "minItems": 1
+    },
+    "uid": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Устойчивый идентификатор сообщения у источника"
+    },
+    "computer": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "examples": [
+    {
+      "ts": "2026-01-15T08:00:00Z",
+      "change": "QA-011",
+      "operator": "Тестовый оператор",
+      "approver": "Руководитель смены",
+      "action": "review",
+      "report_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "computer": "LAB-PC",
+      "values": [
+        {
+          "name": "Максимальный срок",
+          "before": "90 дн.",
+          "selected": "60 дн.",
+          "after": "90 дн.",
+          "result": "Просмотр"
+        }
+      ]
+    }
+  ],
+  "x-soc": {
+    "instruction": "Извлеките сравнение командой python3 -m tools.policy. Укажите согласующего, номер заявки, исполнителя и фактическое действие. Храните подлинник отдельно. Выполнение и откат на АРМ проводит уполномоченный администратор.",
+    "asset": {
+      "id": "fixture-policy",
+      "site": "main",
+      "zone": "IT",
+      "segment": "QA",
+      "kind": "PasswordPolicy Universal",
+      "name": "Проверка PasswordPolicy Universal",
+      "object": "Учебная площадка",
+      "address": "192.0.2.55"
+    },
+    "synthetic": true,
+    "normalized_fields": [
+      "change",
+      "operator",
+      "approver",
+      "action",
+      "report_sha256",
+      "computer",
+      "values"
+    ],
+    "expected_kinds": [
+      "policy.review"
+    ],
+    "feed": {
+      "asset": "fixture-policy",
+      "days": 1,
+      "label": "sample-policy",
+      "synthetic": true,
+      "source": "policy"
+    },
+    "syslog_route": {
+      "network": "192.0.2.55/32",
+      "transport": "tls",
+      "encoding": "utf-8",
+      "synthetic": true,
+      "asset": "fixture-policy",
+      "source": "policy"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+<group name="soc,endpoint,">
+  <rule id="110870" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="password_audit_v2.kind" type="pcre2">^summary$</field>
+    <description>Local password metadata snapshot, status $(password_audit_v2.collection_status).</description>
+  </rule>
+  <rule id="110871" level="6">
+    <if_sid>110870</if_sid>
+    <field name="password_audit_v2.collection_status" type="pcre2">^(error|partial)$</field>
+    <description>Incomplete local account snapshot.</description>
+  </rule>
+  <rule id="110872" level="4">
+    <decoded_as>json</decoded_as>
+    <field name="password_policy.action" type="pcre2">^(applied|rollback|review|failed)$</field>
+    <description>Operator reported password policy result $(password_policy.action).</description>
+  </rule>
+  <rule id="110873" level="4">
+    <decoded_as>soc-passive-device</decoded_as>
+    <description>Passive source report $(event_type).</description>
+  </rule>
+</group>

@@ -1,0 +1,69 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+rem Elevated install on a fresh endpoint. This does not apply changes to the password policy.
+set "SRC=%~dp0"
+set "ROOT=C:\SIEM-Audit"
+set "MODE=@MODE@"
+echo Checking package
+if not exist "%SRC%enrollment.sec" exit /b 11
+if not exist "%SRC%ossec.conf" exit /b 11
+if exist "%ROOT%" exit /b 12
+reg.exe query "HKLM\SYSTEM\CurrentControlSet\Services\WazuhSvc" >nul 2>&1
+if not errorlevel 1 exit /b 13
+set "DEST=%ProgramFiles%\ossec-agent"
+if defined ProgramFiles(x86) set "DEST=%ProgramFiles(x86)%\ossec-agent"
+if exist "%DEST%" exit /b 14
+echo Installing Wazuh agent
+msiexec.exe /i "%SRC%agent.msi" /qn /norestart
+echo MSI code %errorlevel%
+if errorlevel 1 exit /b 15
+if not exist "%DEST%\ossec.conf" exit /b 16
+echo Deploying access-controlled collectors
+sc.exe stop WazuhSvc >nul 2>&1
+copy /y "%SRC%ossec.conf" "%DEST%\ossec.conf" >nul || exit /b 17
+copy /y "%SRC%soc-ca.pem" "%DEST%\soc-ca.pem" >nul || exit /b 18
+if "%MODE%"=="xp" goto legacy
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "%SRC%install-task.ps1" -ThresholdDays @DAYS@
+if errorlevel 1 exit /b 20
+goto common
+:legacy
+mkdir "%ROOT%\Password\logs" || exit /b 21
+copy /y "%SRC%collect-password-audit-xp.vbs" "%ROOT%\Password\" >nul || exit /b 22
+copy /y "%SRC%SOC-ReadPolicy.exe" "%ROOT%\Password\" >nul || exit /b 22
+call "%SRC%install-task-xp.cmd"
+if errorlevel 1 exit /b 23
+:common
+mkdir "%ROOT%\USB\logs" || exit /b 24
+mkdir "%ROOT%\Baseline" || exit /b 25
+echo SOC @VERSION@ agent @AGENT@>"%ROOT%\Baseline\collector-version.txt"
+if "%MODE%"=="modern" goto usbnew
+copy /y "%SRC%usb-storage.vbs" "%ROOT%\USB\" >nul || exit /b 26
+if not "%MODE%"=="xp" goto taskxml
+schtasks.exe /create /tn SocUsb /tr "cscript.exe //B //NoLogo C:\SIEM-Audit\USB\usb-storage.vbs" /sc ONSTART /ru SYSTEM
+if errorlevel 1 exit /b 27
+goto secure
+:usbnew
+copy /y "%SRC%usb-storage.ps1" "%ROOT%\USB\" >nul || exit /b 28
+:taskxml
+schtasks.exe /create /tn SocUsb /xml "%SRC%usb-task.xml"
+if errorlevel 1 exit /b 29
+:secure
+schtasks.exe /run /tn SocUsb
+if errorlevel 1 exit /b 30
+copy /y "%SRC%enrollment.sec" "%ROOT%\authd.pass" >nul || exit /b 31
+if "%MODE%"=="xp" goto securexp
+icacls.exe "%ROOT%\authd.pass" /inheritance:r /grant:r "*S-1-5-18:F" "*S-1-5-32-544:F" >nul || exit /b 32
+goto start
+:securexp
+cscript.exe //B //NoLogo "%ROOT%\Password\collect-password-audit-xp.vbs" /secure
+if errorlevel 1 exit /b 33
+:start
+move /y "%ROOT%\authd.pass" "%DEST%\authd.pass" >nul || exit /b 34
+net.exe start WazuhSvc
+cscript.exe //NoLogo "%SRC%verify-agent.vbs" "%DEST%"
+if errorlevel 1 exit /b 35
+rem Re-check the inventory after localfile readers have discovered their input files.
+schtasks.exe /run /tn WazuhPasswordAudit
+if errorlevel 1 exit /b 36
+echo Verify manager state and events. Retire the private installation package.
+exit /b 0

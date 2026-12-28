@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 496" role="img" aria-labelledby="title-arch"><title id="title-arch">Компоненты и направления передачи данных</title><defs><marker id="arrow-arch" markerWidth="7" markerHeight="7" orient="auto" refX="6" refY="3"><path fill="#44738a" d="M0 0L6 3L0 6Z"/></marker></defs>
+<text x="22" y="32" font-size="13" fill="#526c7d" font-weight="580">01   Источники</text>
+<text x="259" y="32" font-size="13" fill="#526c7d" font-weight="580">02   Приём</text>
+<text x="750" y="21" font-size="13" fill="#526c7d" font-weight="580">04   Просмотр</text>
+<text x="504" y="21" font-size="13" fill="#526c7d" font-weight="580">03   Сопоставление</text>
+<path d="M212 84H259" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M212 180H259" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M212 276H259" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M212 372H259" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M449 84H536V148" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M355 148V116" fill="none" stroke-width="1.8" stroke="#44738a" stroke-dasharray="4 3" marker-end="url(#arrow-arch)"/>
+<path d="M449 180H503" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M449 276H556V212" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M449 372H503" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<text x="478" y="334" font-size="12" fill="#526c7d">API</text>
+<path d="M449 354H471V315H539V283C530 283 530 269 539 269V212" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M599 212V340" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M449 71H493V32H849V52" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M644 148V84H749" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M693 370H719V276H749" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M850 116V148" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M749 277H735V356H749" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M953 180H968V372H953" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<path d="M851 404V420" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-arch)"/>
+<g transform="translate(22 52)"><rect width="190" height="64" rx="8" fill="#ffffff" stroke="#c3d6e0"/><text x="95" y="26" text-anchor="middle" fill="#16384d" font-weight="620" font-size="16">Windows · Linux</text><text x="95" y="47" text-anchor="middle" fill="#496579" font-size="13">Агент и сборщики</text></g>
+<g transform="translate(22 148)"><rect width="190" height="64" rx="8" fill="#ffffff" stroke="#c3d6e0"/><text x="95" y="26" text-anchor="middle" fill="#16384d" font-weight="620" font-size="16">ASA · KSC · датчик</text><text x="95" y="47" text-anchor="middle" fill="#496579" font-size="13">Пассивный экспорт</text></g>
+<g transform="translate(22 244)"><rect width="190" height="64" rx="8" fill="#ffffff" stroke="#c3d6e0"/><text x="95" y="26" text-anchor="middle" fill="#16384d" font-weight="620" font-size="16">Другие журналы</text><text x="95" y="47" text-anchor="middle" fill="#496579" font-size="13">JSON · CEF · LEEF</text></g>
+<g transform="translate(22 340)"><rect width="190" height="64" rx="8" fill="#ffffff" stroke="#c3d6e0"/><text x="95" y="26" text-anchor="middle" fill="#16384d" font-weight="620" font-size="16">Инфраструктура</text><text x="95" y="47" text-anchor="middle" fill="#496579" font-size="13">Согласованные метрики</text></g>
+<g transform="translate(259 52)"><rect width="190" height="64" rx="8" fill="#12344b" stroke="#163f57"/><text x="95" y="26" text-anchor="middle" fill="#fff" font-weight="620" font-size="16">Wazuh Manager</text><text x="95" y="47" text-anchor="middle" fill="#cde6f0" font-size="13">Архивы и правила</text></g>
+<g transform="translate(259 148)"><rect width="190" height="64" rx="8" fill="#12344b" stroke="#163f57"/><text x="95" y="26" text-anchor="middle" fill="#fff" font-weight="620" font-size="16">Syslog</text><text x="95" y="47" text-anchor="middle" fill="#cde6f0" font-size="13">Ретранслятор и очередь</text></g>
+<g transform="translate(259 244)"><rect width="190" height="64" rx="8" fill="#12344b" stroke="#163f57"/><text x="95" y="26" text-anchor="middle" fill="#fff" font-weight="620" font-size="16">HTTPS API</text><text x="95" y="47" text-anchor="middle" fill="#cde6f0" font-size="13">Ключ источника</text></g>
+<g transform="translate(259 340)"><rect width="190" height="64" rx="8" fill="#12344b" stroke="#163f57"/><text x="95" y="26" text-anchor="middle" fill="#fff" font-weight="620" font-size="16">Zabbix</text><text x="95" y="47" text-anchor="middle" fill="#cde6f0" font-size="13">Сервер и Agent 2</text></g>
+<g transform="translate(503 148)"><rect width="190" height="64" rx="8" fill="#def6f0" stroke="#8acbc1"/><text x="95" y="26" text-anchor="middle" fill="#085f57" font-weight="620" font-size="16">Обработка SOC</text><text x="95" y="47" text-anchor="middle" fill="#29575a" font-size="13">Актив, время, правила</text></g>
+<g transform="translate(503 340)"><rect width="190" height="64" rx="8" fill="#def6f0" stroke="#8acbc1"/><text x="95" y="26" text-anchor="middle" fill="#085f57" font-weight="620" font-size="16">PostgreSQL</text><text x="95" y="47" text-anchor="middle" fill="#29575a" font-size="13">Базы SOC и Zabbix</text></g>
+<g transform="translate(749 52)"><rect width="204" height="64" rx="8" fill="#def6f0" stroke="#8acbc1"/><text x="102" y="26" text-anchor="middle" fill="#085f57" font-weight="620" font-size="16">Wazuh Indexer</text><text x="102" y="47" text-anchor="middle" fill="#29575a" font-size="13">Документы и состояние</text></g>
+<g transform="translate(749 244)"><rect width="204" height="64" rx="8" fill="#ffffff" stroke="#c3d6e0"/><text x="102" y="26" text-anchor="middle" fill="#16384d" font-weight="620" font-size="16">SOC · 13 разделов</text><text x="102" y="47" text-anchor="middle" fill="#496579" font-size="13">Выборки с проверкой прав</text></g>
+<g transform="translate(749 148)"><rect width="204" height="64" rx="8" fill="#ffffff" stroke="#c3d6e0"/><text x="102" y="26" text-anchor="middle" fill="#16384d" font-weight="620" font-size="16">Штатные интерфейсы</text><text x="102" y="47" text-anchor="middle" fill="#496579" font-size="13">Dashboard и Zabbix Web</text></g>
+<g transform="translate(749 340)"><rect width="204" height="64" rx="8" fill="#12344b" stroke="#163f57"/><text x="102" y="26" text-anchor="middle" fill="#fff" font-weight="620" font-size="16">Вход по HTTPS</text><text x="102" y="47" text-anchor="middle" fill="#cde6f0" font-size="13">nginx и сессия SOC</text></g>
+<g transform="translate(749 420)"><rect width="204" height="64" rx="8" fill="#ffffff" stroke="#c3d6e0"/><text x="102" y="26" text-anchor="middle" fill="#16384d" font-weight="620" font-size="16">Оператор</text><text x="102" y="47" text-anchor="middle" fill="#496579" font-size="13">Сеть управления</text></g>
+</svg>

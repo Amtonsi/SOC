@@ -1,0 +1,12 @@
+*
+!Dockerfile
+!requirements.lock
+!VERSION
+!build
+build/*
+!build/wheels
+!build/wheels/*.whl
+!soc
+!soc/**
+**/__pycache__
+**/*.pyc

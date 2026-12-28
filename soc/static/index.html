@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>SOC · Центр мониторинга</title>
+<link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/GolosText.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/static/app.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<noscript>Для интерактивных разделов включите JavaScript в браузере.</noscript>
+<div id="login" hidden>
+  <main class="login-screen">
+    <section class="welcome">
+      <div class="brand"><img src="/static/mark.svg" width="44" height="44" alt=""><span>SOC</span></div>
+      <div class="intro"><small>ЦЕНТР МОНИТОРИНГА</small><h1>Безопасность<br>IT и АСУ ТП</h1>
+      <p>События, состояние оборудования и расследования в одном рабочем пространстве.</p></div>
+      <div class="art" aria-hidden="true"></div>
+      <span class="legal">Доступ для уполномоченных сотрудников</span>
+    </section>
+    <div class="login-area"><form id="auth">
+      <div class="compact-logo"><img src="/static/mark.svg" width="42" alt=""> SOC</div>
+      <h2>Вход в систему</h2><p>Используйте учётную запись платформы.</p>
+      <label>Имя пользователя<input name="login" maxlength="48" autocomplete="username" spellcheck="false" required></label>
+      <label>Пароль<input type="password" name="password" maxlength="160" autocomplete="current-password" required></label>
+      <div id="auth-error" class="error" role="alert"></div>
+      <button class="primary" type="submit">Войти</button>
+      <p class="subtle">Действия с данными регистрируются в журнале аудита.</p>
+    </form></div>
+  </main>
+</div>
+<div id="shell" hidden>
+  <aside class="rail" id="rail" aria-label="Панель навигации"></aside>
+  <button id="scrim" aria-label="Закрыть меню" data-action="menu" tabindex="-1"></button>
+  <div class="desk">
+    <header id="header"></header>
+    <main id="workspace" tabindex="-1">
+      <div id="titlebar"></div>
+      <section id="filters" aria-label="Фильтры"></section>
+      <div id="issue" role="alert" hidden></div>
+      <div id="content" aria-live="polite"></div>
+      <footer id="footer"></footer>
+    </main>
+  </div>
+</div>
+<dialog id="drawer" aria-labelledby="drawer-heading"></dialog>
+<dialog id="modal" aria-labelledby="modal-heading"></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

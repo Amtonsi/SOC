@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru" data-mode="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'sha256-@@hash@@'; base-uri 'none'; form-action 'none'">
+<title>SOC · Эксплуатация · @@version@@</title>
+<style>@@css@@</style>
+</head>
+<body>
+<a class="skip" href="#main">Перейти к руководству</a>
+<header><a class="brand" href="#begin">@@logo@@<span>SOC</span></a><span class="doc-title">Руководство по эксплуатации</span><div class="actions">
+<button type="button" class="compact" id="toggle" aria-expanded="false" aria-controls="nav">Разделы</button>
+<a class="btn" href="#listing">Код</a>
+<button type="button" id="theme" aria-pressed="false">Тёмная тема</button>
+<button type="button" class="wide-only" id="print">Печать</button></div></header>
+<aside id="nav"><div class="aside-head">Содержание</div><nav>@@nav@@</nav><div class="edition">Версия <b>@@version@@</b><br>Автономное издание</div></aside>
+<main id="main">
+<section class="cover" id="begin" aria-labelledby="cover-title">
+<div class="eyebrow">IT <span>+</span> АСУ ТП</div><h1 id="cover-title">Единая платформа<br>мониторинга SOC</h1>
+<p>Развёртывание, подключение источников и работа смены. Инструкции для выделенного сервера CentOS Stream 10.</p>
+<div class="links"><a href="#deploy" class="solid">Начать установку</a><a href="#shift" class="ghost">Действия смены</a></div>
+</section>
+<div class="facts">
+<div><small>Поставка</small><b>@@version@@</b></div>
+<div><small>Компоненты</small><b>11 служб</b></div>
+<div><small>Интерфейс</small><b>13 разделов</b></div>
+<div><small>Сценарии</small><b>14 правил</b></div></div>
+@@chapters@@
+<footer>@@logo@@<p>SOC · @@version@@<br>Данные локальной установки и ключи доступа в это издание не входят.</p><a href="#begin">К началу ↑</a></footer>
+</main><script>@@js@@</script>
+</body></html>

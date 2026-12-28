@@ -1,0 +1,12 @@
+{
+  "bind": "192.0.2.20",
+  "device": "192.0.2.30",
+  "udp_port": 514,
+  "upstream": "192.0.2.10",
+  "port": 6514,
+  "server_name": "soc.example.test",
+  "ca": "/etc/soc-root.pem",
+  "queue_mb": 128,
+  "queue_records": 50000,
+  "directory": "/var/lib/soc-relay"
+}

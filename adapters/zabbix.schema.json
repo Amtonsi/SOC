@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:soc:input:zabbix:1",
+  "title": "Мониторинг Zabbix",
+  "description": "Рекомендуемый формат входа. Примеры синтетические. Привяжите поле zabbix к hostid и настройте разрешённые элементы данных. Сверьте lastclock, проблемы и интерфейсы в Zabbix Web. При отсутствии показаний доступность неизвестна.",
+  "type": "object",
+  "required": [
+    "ts",
+    "hostid"
+  ],
+  "properties": {
+    "ts": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time",
+      "description": "Время наблюдения, RFC 3339 с часовым поясом"
+    },
+    "hostid": {
+      "type": "string",
+      "minLength": 1
+    },
+    "uid": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Устойчивый идентификатор сообщения у источника"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "available": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "maxItems": 1024
+    },
+    "interfaces": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "maxItems": 128
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "maxItems": 128
+    },
+    "lastclock": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "examples": [
+    {
+      "ts": "2026-01-15T08:00:00Z",
+      "hostid": "90001",
+      "name": "Зона QA",
+      "available": true,
+      "metrics": [],
+      "problems": []
+    },
+    {
+      "ts": "2026-01-15T08:02:30Z",
+      "hostid": "90001",
+      "available": false,
+      "problems": []
+    }
+  ],
+  "x-soc": {
+    "instruction": "Привяжите поле zabbix к hostid и настройте разрешённые элементы данных. Сверьте lastclock, проблемы и интерфейсы в Zabbix Web. При отсутствии показаний доступность неизвестна.",
+    "asset": {
+      "id": "fixture-zabbix",
+      "site": "main",
+      "zone": "IT",
+      "segment": "QA",
+      "kind": "Мониторинг Zabbix",
+      "name": "Проверка Мониторинг Zabbix",
+      "object": "Учебная площадка",
+      "address": "192.0.2.58",
+      "zabbix": "90001"
+    },
+    "synthetic": true,
+    "normalized_fields": [
+      "hostid",
+      "name",
+      "available",
+      "metrics",
+      "problems",
+      "lastclock",
+      "interfaces"
+    ],
+    "expected_kinds": [
+      "zabbix.sample",
+      "zabbix.down"
+    ],
+    "feed": {
+      "asset": "fixture-zabbix",
+      "days": 1,
+      "label": "sample-zabbix",
+      "synthetic": true,
+      "source": "zabbix"
+    },
+    "syslog_route": {
+      "network": "192.0.2.58/32",
+      "transport": "tls",
+      "encoding": "utf-8",
+      "synthetic": true,
+      "asset": "fixture-zabbix",
+      "source": "zabbix"
+    }
+  }
+}

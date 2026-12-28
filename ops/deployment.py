@@ -1,0 +1,315 @@
+"""Installation and configuration of one dedicated node. Never initialize over existing data."""
+
+import stat
+import time
+
+from .bundle import load as load_media
+from .checks import (
+    changes,
+    code_id,
+    complete,
+    components,
+    fingerprints,
+    health,
+    host_checks,
+    prepare_updates,
+    setup,
+    validate,
+)
+from .common import (
+    CERT,
+    CFG,
+    HOME,
+    ROOT,
+    VERSION,
+    audit,
+    build,
+    check,
+    dc,
+    dump,
+    obj,
+    release_image,
+    save,
+    state,
+)
+from .inputs import check_site, preflight, wizard
+from .provision import (
+    certificates,
+    credentials,
+    firewall,
+    imports,
+    initial,
+    keys,
+    render,
+    validate_secrets,
+)
+
+
+def supplied(path):
+    if not path:
+        return {}
+    s = path.lstat()
+    check(
+        stat.S_ISREG(s.st_mode)
+        and s.st_uid == 0
+        and s.st_mode & 0o077 == 0
+        and not path.resolve().is_relative_to(ROOT),
+        "Секреты принимаются из отдельного обычного файла root с правами 0600",
+    )
+    v = obj(path)
+    check(isinstance(v, dict) and all(isinstance(x, str) for x in v.values()), "Неверный файл секретов")
+    return v
+
+
+def confirm(args, caption):
+    if not args.yes:
+        check(input(caption + " · введите ДА > ").strip() == "ДА", "Действие отменено")
+
+
+def preview(c):
+    # Use only public allowlisted fields. File paths, webhook URLs, LDAP names and passwords are never printed.
+    view = {
+        k: c[k]
+        for k in (
+            "profile",
+            "admin_ip",
+            "source_ip",
+            "fqdn",
+            "ports",
+            "data",
+            "admin_networks",
+            "source_networks",
+            "timezone",
+            "expected_eps",
+            "retention_days",
+            "raw_days",
+            "max_lag",
+            "queue_mb",
+            "queue_records",
+            "admin",
+            "zabbix_login",
+            "sites",
+            "auth",
+            "sources",
+            "xp_agents",
+            "online_feeds",
+            "tls_clients",
+        )
+    }
+    view.update(
+        webhooks=len(c["notifications"]),
+        routes=len(c["syslog_routes"]),
+        tls="импорт" if "cert" in c["tls_import"] else "локальный УЦ",
+    )
+    print("SOC", VERSION, "· один узел · режим наблюдения")
+    print(dump(view))
+
+
+def image_for(args):
+    if args.media:
+        load_media(args.media, ROOT)
+    return build(args.offline or bool(args.media))
+
+
+def install(args):
+    preflight()
+    host_checks()
+    prior = state()
+    if prior.get("ready"):
+        c = obj(CFG / "site.json")
+        check(
+            c == prior["config"] and not changes(prior["files"], fingerprints()),
+            "Есть правки. Выполните configure.sh --apply",
+        )
+        check(
+            prior["image"] == release_image() and prior["deployment"] == code_id(),
+            "Другая сборка. Используйте update.sh",
+        )
+        if args.config:
+            check(c == obj(args.config), "Используйте configure.sh для изменения параметров")
+        print("Установка уже выполнена. Пароли и данные сохраняются.")
+        if not args.preview:
+            firewall(c)
+            dc("up", "-d", "--no-recreate")
+            health(c)
+        return
+    pending = HOME / "pending.json"
+    old = obj(pending) if pending.is_file() else None
+    if old:
+        print("Продолжение установки. Используются сохранённые параметры.")
+        if args.config:
+            check(obj(args.config) == old, "Незавершённая установка с другими параметрами")
+        c = old
+    else:
+        check(
+            not HOME.exists() or not any(HOME.iterdir()), "Каталог SOC уже содержит файлы без журнала установки"
+        )
+        c = obj(args.config) if args.config else wizard()
+    check_site(c)
+    imports(c)
+    requested = supplied(args.secrets_file)
+    validate_secrets(requested)
+    if args.assets:
+        assets = obj(args.assets)
+        check(
+            isinstance(assets, list)
+            and all(
+                isinstance(a, dict) and isinstance(a.get("id"), str) and a.get("site") in c["sites"]
+                for a in assets
+            ),
+            "Проверьте активы и площадки",
+        )
+        ids = {a["id"] for a in assets}
+        check(len(ids) == len(assets), "Повтор ID в начальном реестре")
+        check(
+            all(r["asset"] in ids | {"soc-server"} for r in c["syslog_routes"]),
+            "Маршрут без актива в начальном реестре",
+        )
+        print("Активов в начальном реестре", len(assets))
+    elif not old:
+        check(
+            all(r["asset"] == "soc-server" for r in c["syslog_routes"]),
+            "Для маршрутов Syslog укажите начальный реестр --assets",
+        )
+    preview(c)
+    if args.preview:
+        return
+    values = credentials(requested)
+    del requested
+    confirm(args, "Развернуть SOC")
+    image = image_for(args)
+    initial(c)
+    save(pending, dump(c))
+    audit("install.start", image=image, resume=bool(old))
+    if args.assets:
+        check(not old or obj(args.assets) == obj(CFG / "assets.json"), "Активы изменены при повторе установки")
+        save(CFG / "assets.json", dump(obj(args.assets)), 0o644)
+    render(c, image)
+    keys(values, image)
+    del values
+    certificates(c)
+    firewall(c)
+    validate(c)
+    # Web ingress starts only after service accounts, ACL and vendor defaults have been verified.
+    dc("up", "-d", "--wait", "--wait-timeout", "300", "db")
+    dc("up", "-d", "wazuh.indexer", "wazuh.manager", "wazuh.dashboard", "zabbix", "zabbix-web", "agent")
+    setup("initialize", first=True)
+    started = time.time()
+    dc("up", "-d", "soc", "worker", "receiver", "edge")
+    health(c, wait=360, fresh_after=started)
+    complete(c, image, first=True)
+    audit("install.ok", image=image)
+    print("SOC доступна по HTTPS на", c["fqdn"], "порт", c["ports"]["https"])
+    print("Передайте администраторам только публичную цепочку", CERT / "edge-ca.pem")
+
+
+def recreate(services):
+    if not services:
+        return
+    # Dependencies are recreated only if their own bind mounts or settings changed.
+    groups = [
+        ["db"],
+        ["wazuh.indexer"],
+        ["wazuh.manager", "zabbix", "agent"],
+        ["wazuh.dashboard", "zabbix-web", "soc", "worker", "receiver"],
+        ["edge"],
+    ]
+    for group in groups:
+        part = [s for s in group if s in services]
+        if part:
+            dc("up", "-d", "--no-deps", "--force-recreate", "--wait", "--wait-timeout", "270", *part)
+
+
+def configure(args, upgrade=False):
+    preflight()
+    host_checks()
+    prior = state()
+    check(prior.get("ready"), "Установка не завершена")
+    old = prior["config"]
+    live = obj(CFG / "site.json")
+    c = obj(args.config) if args.config else live if args.apply or upgrade else wizard(live)
+    check_site(c)
+    imports(c)
+    preview(c)
+    immutable = ["data", "admin", "zabbix_login"]
+    check(
+        all(old[k] == c[k] for k in immutable),
+        "Для переноса хранилища либо смены идентификатора нужен отдельный план миграции",
+    )
+    check(set(old["sites"]) <= set(c["sites"]), "Перенесите или архивируйте активы до удаления площадки")
+    changed = changes(prior["files"], fingerprints())
+    check(
+        not any(k.startswith("secrets/") for k in changed),
+        "Секреты изменены вручную. Требуется штатная ротация или восстановление",
+    )
+    if not upgrade:
+        check(
+            prior["image"] == release_image() and prior["deployment"] == code_id(),
+            "Сборка изменена. Используйте update.sh",
+        )
+    if upgrade:
+        plan = prepare_updates(prior, False)
+        print("Версия", prior["version"], "→", VERSION, "· файлы", dump(plan))
+    print("Изменённые параметры", changes(old, c), "· файлы", changed)
+    if args.preview:
+        return
+    confirm(args, "Установить обновление" if upgrade else "Применить настройки")
+    image = prior["image"]
+    if upgrade:
+        image = image_for(args)
+        from .snapshot import backup
+
+        backup(args.backup_dir, prior, auto=True)
+        prepare_updates(prior, True)
+    action = "update" if upgrade else "configure"
+    audit(action + ".start", files=changed, parameters=changes(old, c), image=image)
+    if old["online_feeds"] != c["online_feeds"]:
+        p = CFG / "ossec.conf"
+        before = "<vulnerability-detection>\n    <enabled>" + ("yes" if old["online_feeds"] else "no")
+        after = "<vulnerability-detection>\n    <enabled>" + ("yes" if c["online_feeds"] else "no")
+        check(p.read_text().count(before) == 1, "Проверьте секцию vulnerability-detection")
+        save(p, p.read_text().replace(before, after), 0o644)
+    if changed or args.renew_tls or old != c or upgrade:
+        renew = (
+            args.renew_tls
+            or any(c[k] != old[k] for k in ("admin_ip", "source_ip", "fqdn"))
+            or ("cert" in old["tls_import"] and "cert" not in c["tls_import"])
+        )
+        certificates(c, renew)
+        render(c, image)
+    validate(c)
+    diff = changes(prior["files"], fingerprints())
+    restart = components(
+        old, c, diff, code_changed=prior["deployment"] != code_id(), image_changed=prior["image"] != image
+    )
+    print("Компоненты для пересоздания", restart)
+    if not upgrade and not restart and not diff and old == c:
+        print("Нет изменений")
+        health(c)
+        return
+    # If a listening address changes, retire the old binding before replacing its ACL.
+    moving = []
+    for service, field, ports in (
+        ("edge", "admin_ip", ("https",)),
+        ("receiver", "source_ip", ("syslog_udp", "syslog_tcp", "syslog_tls")),
+        ("wazuh.manager", "source_ip", ("agent", "enroll")),
+    ):
+        if c[field] != old[field] or any(c["ports"][p] != old["ports"][p] for p in ports):
+            moving.append(service)
+    if upgrade:
+        moving.extend(("worker", "receiver", "soc"))
+    if moving:
+        dc("stop", "-t", "45", *dict.fromkeys(moving))
+    firewall(c)
+    if upgrade or any(x in diff for x in ("config/rules.json", "config/assets.json", "config/site.json")):
+        setup("migrate")
+    started = time.time()
+    recreate(restart)
+    if upgrade:
+        dc("up", "-d", "--no-recreate")
+        setup("initialize")
+    elif any(x.startswith("dashboards/") for x in diff):
+        setup("dashboards")
+    health(c, wait=360, fresh_after=started if "worker" in restart or "receiver" in restart else None)
+    complete(c, image)
+    audit(action + ".ok", image=image, recreated=restart, files=diff, parameters=changes(old, c))

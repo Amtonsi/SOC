@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:soc:input:integrity:1",
+  "title": "Целостность и уязвимости",
+  "description": "Рекомендуемый формат входа. Примеры синтетические. Укажите разрешённые пути FIM и проверенную контрольную сумму в baseline. Для уязвимостей требуется действующая лента либо доверенный экспорт. Сведения об устранении принимает тот же источник.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "ts",
+        "syscheck"
+      ],
+      "properties": {
+        "ts": {
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "description": "Время наблюдения, RFC 3339 с часовым поясом"
+        },
+        "syscheck": {
+          "type": "object",
+          "required": [
+            "path",
+            "event"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "event": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256_before": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[0-9a-fA-F]{64}$"
+            },
+            "sha256_after": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[0-9a-fA-F]{64}$"
+            },
+            "mode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "changed_attributes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "maxItems": 1024
+            }
+          }
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Устойчивый идентификатор сообщения у источника"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "ts",
+        "vulnerability"
+      ],
+      "properties": {
+        "ts": {
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "description": "Время наблюдения, RFC 3339 с часовым поясом"
+        },
+        "vulnerability": {
+          "type": "object",
+          "required": [
+            "cve",
+            "status"
+          ],
+          "properties": {
+            "cve": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1
+            },
+            "severity": {
+              "type": "string",
+              "minLength": 1
+            },
+            "package": {
+              "type": [
+                "object",
+                "string"
+              ]
+            }
+          }
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Устойчивый идентификатор сообщения у источника"
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "ts": "2026-01-15T08:00:00Z",
+      "syscheck": {
+        "path": "/qa/service.conf",
+        "event": "modified",
+        "sha256_after": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      }
+    },
+    {
+      "ts": "2026-01-15T08:02:30Z",
+      "vulnerability": {
+        "cve": "TEST-VULN-0001",
+        "status": "resolved"
+      }
+    }
+  ],
+  "x-soc": {
+    "instruction": "Укажите разрешённые пути FIM и проверенную контрольную сумму в baseline. Для уязвимостей требуется действующая лента либо доверенный экспорт. Сведения об устранении принимает тот же источник.",
+    "asset": {
+      "id": "fixture-integrity",
+      "site": "main",
+      "zone": "IT",
+      "segment": "QA",
+      "kind": "Целостность и уязвимости",
+      "name": "Проверка Целостность и уязвимости",
+      "object": "Учебная площадка",
+      "address": "192.0.2.59"
+    },
+    "synthetic": true,
+    "normalized_fields": [
+      "path",
+      "event",
+      "mode",
+      "sha256_before",
+      "sha256_after",
+      "changed_attributes",
+      "cve",
+      "package",
+      "severity",
+      "status"
+    ],
+    "expected_kinds": [
+      "file.integrity",
+      "vulnerability.resolved"
+    ],
+    "feed": {
+      "asset": "fixture-integrity",
+      "days": 1,
+      "label": "sample-integrity",
+      "synthetic": true,
+      "source": "integrity"
+    },
+    "syslog_route": {
+      "network": "192.0.2.59/32",
+      "transport": "tls",
+      "encoding": "utf-8",
+      "synthetic": true,
+      "asset": "fixture-integrity",
+      "source": "integrity"
+    }
+  }
+}

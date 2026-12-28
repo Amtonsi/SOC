@@ -1,0 +1,46 @@
+{
+  "product": "SOC",
+  "version": "0.1.1",
+  "platform": "linux/amd64",
+  "system": "CentOS Stream 10",
+  "installation_test_base": {
+    "image": "CentOS-Stream-GenericCloud-10-20261215.0.x86_64.qcow2",
+    "sha256": "85f792e7758a40b5d14736c423e8f4a23a6f261ae718b2d7e512dfa87cd6eb77",
+    "kernel": "6.12.0-295.el10.x86_64",
+    "vCPU": 4,
+    "memory_mib": 6144,
+    "storage_gib": 96,
+    "profile": "minimal",
+    "internet": false
+  },
+  "engine": "29.10.2",
+  "compose": "5.8.1",
+  "containerd": "2.4.3",
+  "buildx": "0.39.1",
+  "wazuh": "4.14.12",
+  "zabbix": "7.0.33",
+  "postgres": "16.16",
+  "nginx": "1.30.9",
+  "app_python": "3.12.16",
+  "agents": {
+    "xp": "4.13.1",
+    "windows": "4.14.12",
+    "linux": "4.14.12"
+  },
+  "dependency_files": [
+    "manifests/images.json",
+    "requirements.lock",
+    "manifests/windows-agents.json",
+    "manifests/linux-agents.json"
+  ],
+  "offline": {
+    "sha256sums": "53425c4291f94d9f170815923de1974235bc26bd3a81e3b45156d00b884ba8e7",
+    "files": 182,
+    "rpms": 145,
+    "wheels": 25,
+    "agents_and_key": 4
+  },
+  "reference": "manifests/sources.json",
+  "implementation": "manifests/transfer.json",
+  "acceptance": "acceptance.json"
+}

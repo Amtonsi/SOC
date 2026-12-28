@@ -1,0 +1,5 @@
+<decoder name="soc-passive-device">
+  <prematch type="pcre2">^SOC-OBSERVE\s+</prematch>
+  <regex type="pcre2" offset="after_prematch">^([\w.-]+)\s+([\w.-]+)</regex>
+  <order>device_id,event_type</order>
+</decoder>

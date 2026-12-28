@@ -1,0 +1,23 @@
+[
+  {
+    "name": "wazuh-agent-4.13.1-1.msi",
+    "sha256": "78b28b7a2dad2709a81c96129e2cd7082653d57a05fe3b328e8430853d1dfbd4",
+    "sha512": "6becb65804bb3b168817173205a71e87cb5b82a71bae492e300ecab17dfa56fe3d0b798705295c695461f1e9e35ded309798815d0b8b228ac6a7238527682e82",
+    "authenticode": "Valid / Wazuh, Inc",
+    "url": "https://packages.wazuh.com/4.x/windows/wazuh-agent-4.13.1-1.msi"
+  },
+  {
+    "name": "wazuh-agent-4.14.12-1.msi",
+    "sha256": "771889b0e84b40cef96a4c68aa449ab383423f4950c876a74991fa5399da80ef",
+    "sha512": "23c5081ba15cafbd33034476bea54f29871d11672129334179b3ed1edd0e3a2aedf12625d3c53df384c1ce8392a33708e22a7fc80abd100073f51d7f5367d693",
+    "authenticode": "Valid / Wazuh, Inc",
+    "url": "https://packages.wazuh.com/4.x/windows/wazuh-agent-4.14.12-1.msi"
+  },
+  {
+    "name": "wazuh-agent-4.14.9-1.msi",
+    "sha256": "e3f18109d36c98c2f861f210fc6661226d99251b79321c5d7ff27821b906ea49",
+    "sha512": "ec49c7a39936bcd5cb480807a074dfc513f105d05025704a42a3401772d78bc1bc6a88404f0fe561a5afff3095f158481f1fb884469770cb4bdd899ef142d4f5",
+    "authenticode": "Valid / Wazuh, Inc",
+    "url": "https://packages.wazuh.com/4.x/windows/wazuh-agent-4.14.9-1.msi"
+  }
+]

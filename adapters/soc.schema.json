@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:soc:input:soc:1",
+  "title": "Самоконтроль SOC",
+  "description": "Рекомендуемый формат входа. Примеры синтетические. Внутренние отметки worker. Настройте expected в секундах для потока с известной периодичностью. Сверьте пропуск и восстановление с временем последнего приёма.",
+  "type": "object",
+  "required": [
+    "ts",
+    "kind",
+    "source",
+    "title"
+  ],
+  "properties": {
+    "ts": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time",
+      "description": "Время наблюдения, RFC 3339 с часовым поясом"
+    },
+    "kind": {
+      "enum": [
+        "silence",
+        "recovered",
+        "metric"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "uid": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Устойчивый идентификатор сообщения у источника"
+    }
+  },
+  "examples": [
+    {
+      "ts": "2026-01-15T08:00:00Z",
+      "kind": "silence",
+      "source": "linux",
+      "title": "Поток прерван"
+    },
+    {
+      "ts": "2026-01-15T08:02:30Z",
+      "kind": "recovered",
+      "source": "linux",
+      "title": "Приём восстановлен"
+    }
+  ],
+  "x-soc": {
+    "instruction": "Внутренние отметки worker. Настройте expected в секундах для потока с известной периодичностью. Сверьте пропуск и восстановление с временем последнего приёма.",
+    "asset": {
+      "id": "fixture-soc",
+      "site": "main",
+      "zone": "IT",
+      "segment": "QA",
+      "kind": "Самоконтроль SOC",
+      "name": "Проверка Самоконтроль SOC",
+      "object": "Учебная площадка",
+      "address": "192.0.2.63",
+      "expected": {
+        "linux": 1800
+      }
+    },
+    "synthetic": true,
+    "normalized_fields": [
+      "kind",
+      "source",
+      "title"
+    ],
+    "expected_kinds": [
+      "soc.silence",
+      "soc.recovered"
+    ],
+    "internal": true
+  }
+}

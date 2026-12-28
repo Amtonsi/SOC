@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:soc:input:json:1",
+  "title": "Дополнительный журнал",
+  "description": "Рекомендуемый формат входа. Примеры синтетические. Используйте отдельный ключ на один актив. Присвойте записи постоянный uid. Для хранения сведений с собственной семантикой добавьте адаптер. Не включайте содержимое конфигураций и реквизиты доступа.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "ts",
+        "title"
+      ],
+      "properties": {
+        "ts": {
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "description": "Время наблюдения, RFC 3339 с часовым поясом"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Устойчивый идентификатор сообщения у источника"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "CEF:|LEEF:"
+    }
+  ],
+  "examples": [
+    {
+      "ts": "2026-01-15T08:00:00Z",
+      "title": "Контрольная отметка",
+      "subject": "service-2",
+      "uid": "SAMPLE-1"
+    },
+    "CEF:0|QA|QA App|1|42|Учебное событие|3|rt=2026-01-15T08:00:00Z"
+  ],
+  "x-soc": {
+    "instruction": "Используйте отдельный ключ на один актив. Присвойте записи постоянный uid. Для хранения сведений с собственной семантикой добавьте адаптер. Не включайте содержимое конфигураций и реквизиты доступа.",
+    "asset": {
+      "id": "fixture-json",
+      "site": "main",
+      "zone": "IT",
+      "segment": "QA",
+      "kind": "Дополнительный журнал",
+      "name": "Проверка Дополнительный журнал",
+      "object": "Учебная площадка",
+      "address": "192.0.2.61"
+    },
+    "synthetic": true,
+    "normalized_fields": [
+      "title",
+      "subject",
+      "message",
+      "uid"
+    ],
+    "expected_kinds": [
+      "other.message",
+      "other.message"
+    ],
+    "feed": {
+      "asset": "fixture-json",
+      "days": 1,
+      "label": "sample-json",
+      "synthetic": true,
+      "source": "json"
+    },
+    "syslog_route": {
+      "network": "192.0.2.61/32",
+      "transport": "tls",
+      "encoding": "utf-8",
+      "synthetic": true,
+      "asset": "fixture-json",
+      "source": "json"
+    }
+  }
+}

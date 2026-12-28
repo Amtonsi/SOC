@@ -1,0 +1,630 @@
+{
+  "disk": "Zabbix_Wazuh_V1_1.vmdk",
+  "sha256_descriptor": "65e6f54c5b1089d87a1e07c0088c76990fefaefe4ad714f2e2cd996563103e09",
+  "os": "CentOS Stream release 10 (Coughlan)",
+  "config": {
+    "/var/ossec/etc/rules/local_rules.xml": "991dc926bd2e3aec88bd79be1c8b458777f64f489b3e6524e682ac33620425f4",
+    "/var/ossec/etc/rules/cisco_asa_lab_rules.xml": "b7f3454924d6c9d38040c6da05ea0b01cad2ffe3fb5272204ba90c49424295ff",
+    "/var/ossec/etc/rules/usb_storage_rules.xml": "9322e60fa87cb9d451d7eedbfb19454965d5ca4424c6825995678f7f7f9d1a14",
+    "/var/ossec/etc/ossec.conf": "a64443ccf6908b908d1f19edd386536354c3066ec7fd0f6c8703492457d670fd",
+    "/etc/filebeat/filebeat.yml": "1bcc44bff6304e4f03dbcea0752cc0376fdea5a0e9128cfdbcc23e77e604309a",
+    "/etc/wazuh-dashboard/opensearch_dashboards.yml": "1a65d3bfcc1bc95720c03e4e1a381073de84f78cb79812daa6eb07658f21b2fb",
+    "/etc/zabbix/zabbix_server.conf": "78b7351931a0a9c61ce4547831925b9e7ffe588fbae37973ed863f95f0f0add8",
+    "/etc/zabbix/zabbix_agent2.conf": "f80d0111588df1553522d12cadefea82295f157f5111f62f91475df1c9229f0d",
+    "/var/ossec/etc/shared/default/agent.conf": "d76908d51018ec72afc1a7e17fbc3971c6a812446fd930fdba5ed66f1af47ed0",
+    "/var/ossec/etc/decoders/local_decoder.xml": "21f5e1ff2ea096f2b1b6acdc1fc25bcac46734614b253f6ad1352d9c2a1c5c13",
+    "/etc/filebeat/scripts/wazuh-legacy-cp1251.js": "0187a5c1c42a7c21d2b1f59a56b496f8595447afcaf0874a92ff0ac3b9cd9cb5",
+    "/opt/wazuh-password-audit/materialize_password_state.py": "9464c77b20d37939a3f8a0960e42834a6738e4f74446dbedbeb24d289df8ca11",
+    "/etc/wazuh-password-audit/config.json": "549b468e798f22a7389a20da81cfdab3f1b49975d759b789478e88fb70df83ea",
+    "/etc/wazuh-password-audit/expected-agents.json": "691a81c620a7b48f2ec4d5209e3a0c56c012a6f274729f793fce8fba0380674b"
+  },
+  "rules": [
+    {
+      "id": "100001",
+      "file": "local_rules.xml",
+      "level": "5",
+      "frequency": null,
+      "seconds": null
+    },
+    {
+      "id": "100200",
+      "file": "cisco_asa_lab_rules.xml",
+      "level": "3",
+      "frequency": null,
+      "seconds": null
+    },
+    {
+      "id": "100201",
+      "file": "cisco_asa_lab_rules.xml",
+      "level": "10",
+      "frequency": "10",
+      "seconds": "60"
+    },
+    {
+      "id": "110850",
+      "file": "usb_storage_rules.xml",
+      "level": "0",
+      "frequency": null,
+      "seconds": null
+    },
+    {
+      "id": "110851",
+      "file": "usb_storage_rules.xml",
+      "level": "3",
+      "frequency": null,
+      "seconds": null
+    },
+    {
+      "id": "110852",
+      "file": "usb_storage_rules.xml",
+      "level": "3",
+      "frequency": null,
+      "seconds": null
+    },
+    {
+      "id": "110853",
+      "file": "usb_storage_rules.xml",
+      "level": "3",
+      "frequency": null,
+      "seconds": null
+    },
+    {
+      "id": "110854",
+      "file": "usb_storage_rules.xml",
+      "level": "5",
+      "frequency": null,
+      "seconds": null
+    }
+  ],
+  "artifacts": {
+    "/var/ossec/etc/rules/usb_storage_rules.xml": {
+      "ref": "wazuh-usb-monitoring-lab/code/usb_storage_rules.xml",
+      "same_text": true
+    },
+    "/opt/wazuh-password-audit/materialize_password_state.py": {
+      "ref": "wazuh-password-audit-lab/code/server/materialize_password_state.py",
+      "same_text": true
+    }
+  },
+  "audit": {
+    "max_age_seconds": 7200,
+    "future_tolerance_seconds": 300,
+    "publication_ttl_seconds": 300,
+    "target_alias": "lab-password-audit-current",
+    "source_indices": "wazuh-archives-*",
+    "allow_insecure_tls": false
+  },
+  "saved_objects": [
+    {
+      "kind": "visualization",
+      "title": "Cisco ASA — источники блокируемого трафика",
+      "exported_ids": [
+        "lab-siem-unified-v1-asa-source-chart"
+      ],
+      "attributes_sha256": "006838fdc9fa67d31f8b2c2aa545b94c4621479e301852fce0820e898e7b95bd"
+    },
+    {
+      "kind": "visualization",
+      "title": "Cisco ASA — адреса назначения в блокировках",
+      "exported_ids": [],
+      "attributes_sha256": "ea0da20161453578032ed2682a834837bb414fc20d8c49835aa64400052d6437"
+    },
+    {
+      "kind": "visualization",
+      "title": "Cisco ASA — число источников блокируемого трафика",
+      "exported_ids": [],
+      "attributes_sha256": "d03f98ba82c8efa50e28329b34255c1c373f3514bf94a979a65547c631d5f00f"
+    },
+    {
+      "kind": "visualization",
+      "title": "Cisco ASA — число портов назначения в блокировках",
+      "exported_ids": [],
+      "attributes_sha256": "8d48c3a7bfdc4d9d3ad8282ae49aca7a3ff6ef1b3d0e6b1a60b7e7f52f0d692f"
+    },
+    {
+      "kind": "visualization",
+      "title": "Cisco ASA — сообщения о блокировках ACL",
+      "exported_ids": [],
+      "attributes_sha256": "8561b3d97ce16be786f0265ac863aaa758aeb4babc7ae7117ecfa6b06ea4223a"
+    },
+    {
+      "kind": "visualization",
+      "title": "Cisco ASA — количество событий",
+      "exported_ids": [],
+      "attributes_sha256": "23cdabd1c0c4a76a7fdd952e9672b705c44243ce016ae02bcc109e84928babbf"
+    },
+    {
+      "kind": "search",
+      "title": "Cisco ASA — все события",
+      "exported_ids": [],
+      "attributes_sha256": "7954c24005c9f04df94ccfdd85fa430d187eb08b1fcf6d666399cb30a4c9b37b"
+    },
+    {
+      "kind": "index-pattern",
+      "title": "wazuh-statistics-*",
+      "exported_ids": [],
+      "attributes_sha256": "8f71a3395515a91a46aec466aff9f3ad1c88954cfec8b320270ea42fed3ab0b6"
+    },
+    {
+      "kind": "index-pattern",
+      "title": "wazuh-monitoring-*",
+      "exported_ids": [],
+      "attributes_sha256": "48c7f452c560069a8fba733c0ea4c79344ac7417bf45c7fd6fe84a84a5d836ff"
+    },
+    {
+      "kind": "dashboard",
+      "title": "Cisco ASA — мониторинг и безопасность",
+      "exported_ids": [],
+      "attributes_sha256": "3d38e9ade928188e620ced0b2ac960d8281d72c4398482c61fd77730c146dadf"
+    },
+    {
+      "kind": "visualization",
+      "title": "Cisco ASA — порты назначения в блокировках",
+      "exported_ids": [
+        "lab-siem-unified-v1-asa-port-chart"
+      ],
+      "attributes_sha256": "a1f090ca8c05b86197fddb7ca78efc82d412a71616ab18713360cf0f9273befd"
+    },
+    {
+      "kind": "visualization",
+      "title": "Cisco ASA — количество серий отказов",
+      "exported_ids": [],
+      "attributes_sha256": "7179953bcfb177c12847caf555eec15b0c9c828146b1c280cc438aad78ef1d7d"
+    },
+    {
+      "kind": "search",
+      "title": "Cisco ASA — серии отказов доступа",
+      "exported_ids": [],
+      "attributes_sha256": "5b9d66e41bddf6541f4c5433dd958c23c6212ff50c6dca2a3f199213ab15e206"
+    },
+    {
+      "kind": "index-pattern",
+      "title": "wazuh-archives-*",
+      "exported_ids": [],
+      "attributes_sha256": "87effdefb075a32cfac41ccef0d46d3d65f703b0fb9f04645eb11f631e3a1ae4"
+    },
+    {
+      "kind": "index-pattern",
+      "title": "wazuh-archives-*",
+      "exported_ids": [],
+      "attributes_sha256": "8c87a93da0071c8eff4ae4df1aa45038a9ff8c9b13c1b6758848f4de1316601b"
+    },
+    {
+      "kind": "index-pattern",
+      "title": "wazuh-archives-*",
+      "exported_ids": [],
+      "attributes_sha256": "2ebc0164f1f97ceb285ef0a1e45d6f386f05ef5d12d19fbf31736277709b521a"
+    },
+    {
+      "kind": "index-pattern",
+      "title": "wazuh-alerts-*",
+      "exported_ids": [],
+      "attributes_sha256": "2d6de9b9cd3a8c2c153e0005b34993565e46da3ce3518f46e823e8a79a4c72ee"
+    },
+    {
+      "kind": "visualization",
+      "title": "АРМ — WINXP-SP2-01 — пароли",
+      "exported_ids": [],
+      "attributes_sha256": "2a2591fb968e2a760b0924d4330ecaa56db2402bcc94b9684858e4735b26c0ee"
+    },
+    {
+      "kind": "visualization",
+      "title": "АРМ — WINXP-SP2-01 — пароль старше 60 дней",
+      "exported_ids": [],
+      "attributes_sha256": "408e9453237df3c1ef6a459f686e721bfb201ceb51317a34cede34f26247f248"
+    },
+    {
+      "kind": "visualization",
+      "title": "АРМ — WINXP-SP2-01 — отказы входа",
+      "exported_ids": [],
+      "attributes_sha256": "e402729f7031e2d42008ce61ba48aa92ee2c60c54008f114a8777f8f5cc38368"
+    },
+    {
+      "kind": "search",
+      "title": "АРМ — WINXP-SP2-01 — все события",
+      "exported_ids": [],
+      "attributes_sha256": "b1ca72b920e18f13302f73ad8be60591697888bc8704a99bae8cc128b959c395"
+    },
+    {
+      "kind": "search",
+      "title": "АРМ — WINXP-SP2-01 — изменения файлов",
+      "exported_ids": [],
+      "attributes_sha256": "663193ca9aae3e4646ebdf0c1160070fb95ded8d8716c5986f20941a38433a95"
+    },
+    {
+      "kind": "index-pattern",
+      "title": "wazuh-archives-*",
+      "exported_ids": [],
+      "attributes_sha256": "908a377bfa236a2b77839338631743f085c710e83d6164a0a491f6f51bb423ea"
+    },
+    {
+      "kind": "index-pattern",
+      "title": "wazuh-alerts-*",
+      "exported_ids": [],
+      "attributes_sha256": "00cfb8afe0279f7de7359ed0fe777c4049cac3ee55ee995578c6bcb1c7e0c83c"
+    },
+    {
+      "kind": "visualization",
+      "title": "АРМ — WINXP-SP2-01 — пароли: цветная таблица",
+      "exported_ids": [],
+      "attributes_sha256": "c08437d30f773154176fa796d42eb298d5db5b0292fad1fcb215d0d2f8e25df1"
+    },
+    {
+      "kind": "visualization",
+      "title": "SIEM — обзор лаборатории",
+      "exported_ids": [
+        "lab-siem-unified-v1-intro"
+      ],
+      "attributes_sha256": "0fbdae70afbeb9ff298fd9babe84b6d319161aab3a218658dc5bab6bbeefc70f"
+    },
+    {
+      "kind": "visualization",
+      "title": "Узлы — последние события: поиск за 30 дней",
+      "exported_ids": [
+        "lab-siem-unified-v1-source-health"
+      ],
+      "attributes_sha256": "81f0ed2f2186bd9c53cfd4be60b0e1ee95716e81c056cb11d613dfbb6da0326d"
+    },
+    {
+      "kind": "visualization",
+      "title": "Агенты Wazuh — последние снимки за 2 часа",
+      "exported_ids": [
+        "lab-siem-unified-v1-agents"
+      ],
+      "attributes_sha256": "0f902076424ca9278f76233cf8294c128400e2c12751655e8fb506b9f9a72d59"
+    },
+    {
+      "kind": "visualization",
+      "title": "Оповещения Wazuh за период",
+      "exported_ids": [
+        "lab-siem-unified-v1-alerts"
+      ],
+      "attributes_sha256": "ec938e1db3e7b597063c53a832ad2a09a0eeaa0923a2416258daa9cb48caad1a"
+    },
+    {
+      "kind": "visualization",
+      "title": "Оповещения с уровнем ≥10",
+      "exported_ids": [
+        "lab-siem-unified-v1-high"
+      ],
+      "attributes_sha256": "089f1c1524cb6c246a2a1b853c725982aedc6faab305ecfdf706e2ef01a31c5a"
+    },
+    {
+      "kind": "visualization",
+      "title": "ASA — сообщения за период",
+      "exported_ids": [
+        "lab-siem-unified-v1-asa-total"
+      ],
+      "attributes_sha256": "3c50e0d030769aaad7780577e5d406eda06672e902a831476f2ea1ace0d68948"
+    },
+    {
+      "kind": "visualization",
+      "title": "АРМ — отказы входа за период",
+      "exported_ids": [
+        "lab-siem-unified-v1-arm-failures"
+      ],
+      "attributes_sha256": "0d833c5993e450065042ddc1d8d6cc68d7d66df3dc73d41d42722141bfb91bdf"
+    },
+    {
+      "kind": "visualization",
+      "title": "Оповещения по времени и источнику",
+      "exported_ids": [
+        "lab-siem-unified-v1-timeline"
+      ],
+      "attributes_sha256": "f94f2da5f4b6a024603eafe0f2165468fedaf91c48d8af20fe9bfc732593309a"
+    },
+    {
+      "kind": "visualization",
+      "title": "Наиболее частые правила за период",
+      "exported_ids": [
+        "lab-siem-unified-v1-rules"
+      ],
+      "attributes_sha256": "ce6ee91e036d6cf2fb7b6cccb3ae49eb41a9d96a867f6b9f1ef4747a742260f2"
+    },
+    {
+      "kind": "visualization",
+      "title": "Cisco ASA — сеть и блокировки",
+      "exported_ids": [
+        "lab-siem-unified-v1-asa-section"
+      ],
+      "attributes_sha256": "2998dfe729f70fd98ee755de1940e24c415c58d46d7380a26bab6fa90edf9084"
+    },
+    {
+      "kind": "visualization",
+      "title": "ASA — отказы ACL",
+      "exported_ids": [
+        "lab-siem-unified-v1-asa-denies"
+      ],
+      "attributes_sha256": "090d11d8a09c7818f62199272efd66a1057e11f857c3983f53902c02dd0ba3ac"
+    },
+    {
+      "kind": "visualization",
+      "title": "ASA — серии отказов",
+      "exported_ids": [
+        "lab-siem-unified-v1-asa-series"
+      ],
+      "attributes_sha256": "348331bcd634fa20ee86ce6718b503c9e874eb5c0647d51850d3dfaa7703b605"
+    },
+    {
+      "kind": "visualization",
+      "title": "ASA — уникальные источники отказов",
+      "exported_ids": [
+        "lab-siem-unified-v1-asa-sources"
+      ],
+      "attributes_sha256": "49955c576344f5a5692deeb788f4c60229c3480a3285e12988098deace6a891b"
+    },
+    {
+      "kind": "visualization",
+      "title": "ASA — уникальные порты в отказах",
+      "exported_ids": [
+        "lab-siem-unified-v1-asa-ports"
+      ],
+      "attributes_sha256": "aad900b5fd4943ee9bb5748de9d7ef8441527f3460ae9c5b19a8f2936aef3a13"
+    },
+    {
+      "kind": "visualization",
+      "title": "Cisco ASA — источники блокируемого трафика",
+      "exported_ids": [
+        "lab-siem-unified-v1-asa-source-chart"
+      ],
+      "attributes_sha256": "f47e2d0ea919411919c8b63193004df70e3ad67a5b9693b9395f3db2ec816f2d"
+    },
+    {
+      "kind": "visualization",
+      "title": "Cisco ASA — порты назначения в блокировках",
+      "exported_ids": [
+        "lab-siem-unified-v1-asa-port-chart"
+      ],
+      "attributes_sha256": "81ed21c4d7f52b5888f05471e7e0eeba061ea9500c117049429b2b99e532618b"
+    },
+    {
+      "kind": "search",
+      "title": "ASA — последние сообщения",
+      "exported_ids": [
+        "lab-siem-unified-v1-asa-events"
+      ],
+      "attributes_sha256": "e7d51e2b06f8f4170fcf2eb0056af7363ee8ef8bfcf69d786ad80c6919be8866"
+    },
+    {
+      "kind": "visualization",
+      "title": "АРМ — входы, файлы и пароли",
+      "exported_ids": [
+        "lab-siem-unified-v1-arm-section"
+      ],
+      "attributes_sha256": "4facecf8cbbcb7fba81f2208316fcdbc4146cf04c1125345d37e0187ce6dc1e9"
+    },
+    {
+      "kind": "visualization",
+      "title": "АРМ — события контроля файлов",
+      "exported_ids": [
+        "lab-siem-unified-v1-arm-fim-count"
+      ],
+      "attributes_sha256": "72c97047459d72760803c2cddd7345b67311f1821d7832270c0e399b4b9dca46"
+    },
+    {
+      "kind": "visualization",
+      "title": "АРМ — изменения политики аудита",
+      "exported_ids": [
+        "lab-siem-unified-v1-arm-audit-policy"
+      ],
+      "attributes_sha256": "e46f1e54405e201a4b50d012e77a22f6876fbdc6d8bc7bf6f66a37b3a51bc33a"
+    },
+    {
+      "kind": "visualization",
+      "title": "АРМ — пароли старше 60 суток",
+      "exported_ids": [
+        "lab-siem-unified-v1-password-count"
+      ],
+      "attributes_sha256": "6d3c146d6d995f4e017c0464acef70b9d30daa2d62bf0a473707c5e0a447b9f0"
+    },
+    {
+      "kind": "visualization",
+      "title": "АРМ — состояние сборщика",
+      "exported_ids": [
+        "lab-siem-unified-v1-password-collector"
+      ],
+      "attributes_sha256": "ee9ea02c6bd17e54747a0cbd2bb71270ba2a25b1cb541d888101e043b5d081fc"
+    },
+    {
+      "kind": "visualization",
+      "title": "АРМ — пользователи и состояние срока паролей",
+      "exported_ids": [
+        "lab-siem-unified-v1-password-table"
+      ],
+      "attributes_sha256": "09cc1c612a825432930ec7d5625a39a4defe5486524aa398f34ad12283d6b354"
+    },
+    {
+      "kind": "search",
+      "title": "АРМ — журнал Security",
+      "exported_ids": [
+        "lab-siem-unified-v1-arm-security"
+      ],
+      "attributes_sha256": "6c5fa24d64ab181e23c35bfc2d118b77286c9dfe0dacb675e6b4ae29fe558590"
+    },
+    {
+      "kind": "search",
+      "title": "АРМ — изменения контролируемых файлов",
+      "exported_ids": [
+        "lab-siem-unified-v1-arm-fim-events"
+      ],
+      "attributes_sha256": "58a2024b7512176fc9d80befecbaeca5e6fc33ac5cc841a6fd6f508ee96ec89f"
+    },
+    {
+      "kind": "visualization",
+      "title": "KSC — подключение планируется",
+      "exported_ids": [
+        "lab-siem-unified-v1-ksc-section"
+      ],
+      "attributes_sha256": "7f6546998ecedbb8874ca49e12bbf65780dcd6fd6fe1cf3b367067ba98696aa8"
+    },
+    {
+      "kind": "visualization",
+      "title": "KSC — проект канала передачи",
+      "exported_ids": [
+        "lab-siem-unified-v1-ksc-plan"
+      ],
+      "attributes_sha256": "89138727eac4f5b578f47d6bfcdca9ff105185e89963ed252d483dffe1271149"
+    },
+    {
+      "kind": "visualization",
+      "title": "KSC — будущие показатели и проверка",
+      "exported_ids": [
+        "lab-siem-unified-v1-ksc-metrics"
+      ],
+      "attributes_sha256": "1158757b4d81fde8724d5d2f755d706d895e3447dbed0ee3f4cdc8dbf31ee667"
+    },
+    {
+      "kind": "dashboard",
+      "title": "SIEM — узлы, Cisco ASA, АРМ и KSC",
+      "exported_ids": [
+        "lab-siem-unified-v1-overview"
+      ],
+      "attributes_sha256": "2f4c7712946dd0d0112b5cefbba6a5670d256d7a4aacea5312badcda0b30c83b"
+    },
+    {
+      "kind": "visualization",
+      "title": "Пароли — охват и показатели по свежим снимкам",
+      "exported_ids": [
+        "lab-password-audit-v2-kpi"
+      ],
+      "attributes_sha256": "fa01875eb0feb1133744e62d3f058cccdf4b69e33fbb267645233704d638e099"
+    },
+    {
+      "kind": "visualization",
+      "title": "АРМ — полнота и свежесть сбора",
+      "exported_ids": [
+        "lab-password-audit-v2-hosts"
+      ],
+      "attributes_sha256": "74304c20944afce7135b8f6a9083cfa8684ee829a4a4b72f8eb40d66767203c3"
+    },
+    {
+      "kind": "visualization",
+      "title": "Локальные пользователи — возраст и срок паролей",
+      "exported_ids": [
+        "lab-password-audit-v2-users"
+      ],
+      "attributes_sha256": "64812a1b386d5699d0140493b8dbb210cb725292ccffe9102c6f1d7a57a78443"
+    },
+    {
+      "kind": "dashboard",
+      "title": "Контроль паролей локальных учётных записей — АРМ",
+      "exported_ids": [
+        "lab-password-audit-v2-overview"
+      ],
+      "attributes_sha256": "97f42dac2a05e44efa48a9fccd3d6d5642afdf8a4c0ac8bb4f143a4a73cd171c"
+    },
+    {
+      "kind": "dashboard",
+      "title": "Контроль паролей локальных учётных записей — АРМ",
+      "exported_ids": [
+        "lab-password-audit-v2-overview"
+      ],
+      "attributes_sha256": "c063a6da3d478cdaea5e0e0e6c0716815300de564a6b8916c49a2963936975eb"
+    },
+    {
+      "kind": "index-pattern",
+      "title": "wazuh-archives-4.x-*",
+      "exported_ids": [
+        "arm-usb-pwd-v1-archive-view"
+      ],
+      "attributes_sha256": "6e6313608fd80437f5e792a837c3cfe4aef26df87301248a159db0b786f220ff"
+    },
+    {
+      "kind": "visualization",
+      "title": "Фильтр по узлам",
+      "exported_ids": [
+        "arm-usb-pwd-v1-nodes"
+      ],
+      "attributes_sha256": "551b20654184e9df7dbf246ec617dbcda009909cb1730ce90e6dee6b4d92a83f"
+    },
+    {
+      "kind": "visualization",
+      "title": "Подключения USB",
+      "exported_ids": [
+        "arm-usb-pwd-v1-connected"
+      ],
+      "attributes_sha256": "7ed2d58b2ce337cb4aa0bd8c7d709e2fada854d9295922578862ba8c5f3cdaeb"
+    },
+    {
+      "kind": "visualization",
+      "title": "Отключения USB",
+      "exported_ids": [
+        "arm-usb-pwd-v1-disconnected"
+      ],
+      "attributes_sha256": "798804765a8b13ef5ba1b8ced499940baee6dbb4ec9d9b32bce18004fda997ea"
+    },
+    {
+      "kind": "visualization",
+      "title": "Пропуски наблюдения USB",
+      "exported_ids": [
+        "arm-usb-pwd-v1-collector_gap"
+      ],
+      "attributes_sha256": "2ba82e7c75ed46b266c72474644c3ba06aa496bf13e9e801d1e361bb3fb6b1f0"
+    },
+    {
+      "kind": "visualization",
+      "title": "Пароли — последняя сводка каждого узла за период",
+      "exported_ids": [
+        "arm-usb-pwd-v1-passwords"
+      ],
+      "attributes_sha256": "443df8326de788686e9db130d298617be512fbf1f28645624ebff132a0f52582"
+    },
+    {
+      "kind": "search",
+      "title": "Журнал подключений и отключений USB",
+      "exported_ids": [
+        "arm-usb-pwd-v1-events"
+      ],
+      "attributes_sha256": "25265cfe11921030847e06a9679331321d4290cc63ff482cfd52e0ea1a8dc50b"
+    },
+    {
+      "kind": "search",
+      "title": "Состояние наблюдения USB",
+      "exported_ids": [
+        "arm-usb-pwd-v1-health"
+      ],
+      "attributes_sha256": "5a7d92e0618efd3e00d17939d2adbf1d3a62aa96f05eb4bf016689699486ea0a"
+    },
+    {
+      "kind": "dashboard",
+      "title": "АРМ — USB-носители и контроль паролей",
+      "exported_ids": [
+        "arm-usb-pwd-v1-overview"
+      ],
+      "attributes_sha256": "48f0c974c7ba2b3734482f40c162cbb00a8c125e2d18c2d39f984145d405af35"
+    },
+    {
+      "kind": "visualization",
+      "title": "Пароли — охват и показатели по свежим снимкам",
+      "exported_ids": [
+        "lab-password-audit-v2-kpi"
+      ],
+      "attributes_sha256": "dd053dfc0b585eabd88632ead0f27296af1c648877a817e04290f1e694298440"
+    },
+    {
+      "kind": "visualization",
+      "title": "АРМ — полнота и свежесть сбора",
+      "exported_ids": [
+        "lab-password-audit-v2-hosts"
+      ],
+      "attributes_sha256": "f408d558fa9938718833dae092b312d99f5d4ed923e421d4a9bee66530652691"
+    },
+    {
+      "kind": "visualization",
+      "title": "Локальные пользователи — возраст и срок паролей",
+      "exported_ids": [
+        "lab-password-audit-v2-users"
+      ],
+      "attributes_sha256": "38b1e61a1b4149cb36c2a91ea7f968e390807a3bc8379f62ae5f78876999c7a3"
+    },
+    {
+      "kind": "dashboard",
+      "title": "Контроль паролей локальных учётных записей — АРМ",
+      "exported_ids": [
+        "lab-password-audit-v2-overview"
+      ],
+      "attributes_sha256": "97f42dac2a05e44efa48a9fccd3d6d5642afdf8a4c0ac8bb4f143a4a73cd171c"
+    }
+  ],
+  "extraction": "Офлайн, VMDK только для чтения. Учитываются живые документы четырёх типов, без копирования записей доступа."
+}

@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "auth-chain",
+      "title": "Серия отказов и успешный вход",
+      "priority": 2,
+      "window": 600,
+      "threshold": 5,
+      "mitre": "T1110",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    },
+    {
+      "id": "admin-change",
+      "title": "Изменение привилегий или локальной политики",
+      "priority": 2,
+      "window": 600,
+      "threshold": 1,
+      "mitre": "",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    },
+    {
+      "id": "usb-access",
+      "title": "Неучтённый СНИ и последующий файловый доступ",
+      "priority": 2,
+      "window": 900,
+      "threshold": 1,
+      "mitre": "",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    },
+    {
+      "id": "protection-chain",
+      "title": "Срабатывание САЗ и связанные события ОС и сети",
+      "priority": 1,
+      "window": 900,
+      "threshold": 1,
+      "mitre": "",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    },
+    {
+      "id": "malware",
+      "title": "Обнаружение САЗ",
+      "priority": 2,
+      "window": 600,
+      "threshold": 1,
+      "mitre": "",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    },
+    {
+      "id": "log-cleared",
+      "title": "Очистка журнала",
+      "priority": 1,
+      "window": 3600,
+      "threshold": 1,
+      "mitre": "T1070.001",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    },
+    {
+      "id": "silence",
+      "title": "Нет данных от источника",
+      "priority": 2,
+      "window": 3600,
+      "threshold": 1,
+      "mitre": "",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    },
+    {
+      "id": "agent-down",
+      "title": "Агент отключён",
+      "priority": 2,
+      "window": 600,
+      "threshold": 1,
+      "mitre": "",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    },
+    {
+      "id": "segmentation",
+      "title": "Нарушение матрицы связности",
+      "priority": 1,
+      "window": 600,
+      "threshold": 1,
+      "mitre": "",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    },
+    {
+      "id": "drift",
+      "title": "Изменение утверждённой конфигурации",
+      "priority": 2,
+      "window": 3600,
+      "threshold": 1,
+      "mitre": "",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    },
+    {
+      "id": "vulnerability",
+      "title": "Сообщение об уязвимости",
+      "priority": 3,
+      "window": 86400,
+      "threshold": 1,
+      "mitre": "",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    },
+    {
+      "id": "asa-deny",
+      "title": "Серия отказов ACL",
+      "priority": 3,
+      "window": 60,
+      "threshold": 10,
+      "mitre": "",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    },
+    {
+      "id": "availability",
+      "title": "Недоступность узла по данным Zabbix",
+      "priority": 2,
+      "window": 600,
+      "threshold": 1,
+      "mitre": "",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    },
+    {
+      "id": "ot-alert",
+      "title": "Сигнал пассивного датчика АСУ ТП",
+      "priority": 2,
+      "window": 600,
+      "threshold": 1,
+      "mitre": "",
+      "enabled": true,
+      "suppress": 600,
+      "exclude": []
+    }
+  ],
+  "trusted_usb": [],
+  "approved_changes": [],
+  "networks": [],
+  "matrix": [],
+  "baseline": []
+}

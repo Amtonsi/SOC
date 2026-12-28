@@ -1,0 +1,74 @@
+{
+  "wazuh-manager": {
+    "image": "wazuh/wazuh-manager",
+    "version": "4.14.12",
+    "index": "sha256:f7886406c49da4aa4fe3636f3e9e2d564c8b97c45e72c28d6c73f011114a2290",
+    "digest": "sha256:fcd4852c4cd4beff7158f0be1a3b5d41eb2045ffa56586928fdfbb7ae1b74533",
+    "config": "sha256:e58a21f7f2948b4491434fce78b1b892b5d26b555dafae0b5efe5d35af75b3a2",
+    "bytes": 1066890293
+  },
+  "wazuh-indexer": {
+    "image": "wazuh/wazuh-indexer",
+    "version": "4.14.12",
+    "index": "sha256:0f2510adb97bd9fb7032138728c4cb71bc296824f6f399a7fd3412ff37b5dfcf",
+    "digest": "sha256:38b18839e48959dc58a8d72b5e47a50d8b51259af39dc70f07d93dac441e8aa0",
+    "config": "sha256:d10edac16c42df8a7bf633bf40564549344c92ccbd72a128e953ca67761b5248",
+    "bytes": 1109423945
+  },
+  "wazuh-dashboard": {
+    "image": "wazuh/wazuh-dashboard",
+    "version": "4.14.12",
+    "index": "sha256:c4e3395ac49013d4d948ddbe90614927e6753462a6796c7deda393af94c3caf8",
+    "digest": "sha256:e4ca1e5b64526660cca77d4687aab7919f92fdc1002364d9f6d0597f1bebb9f4",
+    "config": "sha256:2672bf81ed277bd78a6a6edbefde9fdefb35945785a7e7ca69db7553e5537f78",
+    "bytes": 541001934
+  },
+  "zabbix-server-pgsql": {
+    "image": "zabbix/zabbix-server-pgsql",
+    "version": "alpine-7.0.33",
+    "index": "sha256:5004a38ca81a220ade2eb5d4d658605fd1c45a3594c8381d17387b33d183666f",
+    "digest": "sha256:c63a6fb07f11818133e0ee65f28026c19c0999a3fe648f3565af2417026390bf",
+    "config": "sha256:3c9760ab3fddc7556118d53065cf2693807791f50be6d9948b8ac9f777d60c44",
+    "bytes": 31574670
+  },
+  "zabbix-web-nginx-pgsql": {
+    "image": "zabbix/zabbix-web-nginx-pgsql",
+    "version": "alpine-7.0.33",
+    "index": "sha256:fd4428c4012d87113f6412859e39a3425473b7f0d6a09c85d5a21c84c19462c5",
+    "digest": "sha256:4cf3e6c6ea7907d169efbf1b0fa85365d157e63939e4dee9d09fcbdaaf06bfdc",
+    "config": "sha256:206323ebf8705473220e51f6f6cfc9ff767f2f18f4534ae02261b124ce3dfad1",
+    "bytes": 54304016
+  },
+  "zabbix-agent2": {
+    "image": "zabbix/zabbix-agent2",
+    "version": "alpine-7.0.33",
+    "index": "sha256:fcb0b661d1285f520ac0a53219edbba47ecadbf862bd19155a35b680ccf6b8ba",
+    "digest": "sha256:cfd0607d20ffbac7cb4c030d3ba2b6a89bb50e45487eb613e95df971dc29cdc1",
+    "config": "sha256:b2901fcb8ab0957ad986b1cc866f3962896ae96dc70b79ca7f41225ef311a8b2",
+    "bytes": 32341110
+  },
+  "postgres": {
+    "image": "library/postgres",
+    "version": "16.16-alpine",
+    "index": "sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93",
+    "digest": "sha256:a21b89cba8b1d2fde2c32d6bf5b50d540ab370ac05e93dfc63ad36a8893341ae",
+    "config": "sha256:f67ed0fd71923a18e1e67a6a1a3592056b3b85616fdff9c8dc17ef2ea0ebc729",
+    "bytes": 119000345
+  },
+  "python": {
+    "image": "library/python",
+    "version": "3.12.16-slim-bookworm",
+    "index": "sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2",
+    "digest": "sha256:139b4d7d7a59d354cc889099e972f4b3e1652b71ee03209024e74c76660d8ac7",
+    "config": "sha256:979e616872f487315bfcbf0363702aec93e81d3caa74ffd134082fa0e0631c68",
+    "bytes": 45275685
+  },
+  "nginx": {
+    "image": "library/nginx",
+    "version": "1.30.9-alpine",
+    "index": "sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce",
+    "digest": "sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90",
+    "config": "sha256:4e1344beeb5325f610d40944e24a9cdfda2854969343779710cd8bfab9b5b09b",
+    "bytes": 28504727
+  }
+}

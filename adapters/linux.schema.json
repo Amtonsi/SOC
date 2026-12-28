@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:soc:input:linux:1",
+  "title": "Журналы Linux",
+  "description": "Рекомендуемый формат входа. Примеры синтетические. Подключите штатные журналы входа, systemd и cron через агента. Для Syslog задайте отдельный маршрут на один узел и передавайте время с зоной.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "ts",
+        "message"
+      ],
+      "properties": {
+        "ts": {
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "description": "Время наблюдения, RFC 3339 с часовым поясом"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Устойчивый идентификатор сообщения у источника"
+        },
+        "user": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    {
+      "type": "string",
+      "minLength": 1
+    }
+  ],
+  "examples": [
+    {
+      "ts": "2026-01-15T08:00:00Z",
+      "message": "sshd[90]: Accepted publickey for observer from 192.0.2.2"
+    },
+    "2026-01-15T08:00:00Z qa systemd[1]: Started service on QA"
+  ],
+  "x-soc": {
+    "instruction": "Подключите штатные журналы входа, systemd и cron через агента. Для Syslog задайте отдельный маршрут на один узел и передавайте время с зоной.",
+    "asset": {
+      "id": "fixture-linux",
+      "site": "main",
+      "zone": "IT",
+      "segment": "QA",
+      "kind": "Журналы Linux",
+      "name": "Проверка Журналы Linux",
+      "object": "Учебная площадка",
+      "address": "192.0.2.52",
+      "os": "Linux"
+    },
+    "synthetic": true,
+    "normalized_fields": [
+      "message",
+      "user"
+    ],
+    "expected_kinds": [
+      "auth.success",
+      "service.changed"
+    ],
+    "feed": {
+      "asset": "fixture-linux",
+      "days": 1,
+      "label": "sample-linux",
+      "synthetic": true,
+      "source": "linux"
+    },
+    "syslog_route": {
+      "network": "192.0.2.52/32",
+      "transport": "tls",
+      "encoding": "utf-8",
+      "synthetic": true,
+      "asset": "fixture-linux",
+      "source": "linux"
+    }
+  }
+}

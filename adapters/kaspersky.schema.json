@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:soc:input:kaspersky:1",
+  "title": "События САЗ",
+  "description": "Рекомендуемый формат входа. Примеры синтетические. Включите поддерживаемый экспорт в KSC или у поставщика. На объекте укажите kaspersky с ID управляемого устройства. Отдельно проверьте действие, свежесть и состояние защиты. Схема проверена только на синтетических данных.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "ts",
+        "device_id",
+        "code"
+      ],
+      "properties": {
+        "ts": {
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "description": "Время наблюдения, RFC 3339 с часовым поясом"
+        },
+        "device_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Устойчивый идентификатор сообщения у источника"
+        },
+        "vendor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "product": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "threat": {
+          "type": "string",
+          "minLength": 1
+        },
+        "protection": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event_uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "controller": {
+          "type": "string",
+          "minLength": 1
+        },
+        "severity": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "CEF:|LEEF:|Kaspersky|KSC"
+    }
+  ],
+  "examples": [
+    {
+      "ts": "2026-01-15T08:00:00Z",
+      "vendor": "Kaspersky",
+      "product": "KES",
+      "device_id": "device-qa",
+      "code": "STATUS",
+      "protection": "enabled",
+      "agent": "agent-qa",
+      "controller": "ksc.example.test"
+    },
+    "CEF:0|Kaspersky Lab|KES|12|THREAT_DETECT|Сигнал теста|8|deviceExternalId=device-qa cs1Label=ThreatName cs1=TestMarker rt=2026-01-15T08:00:00Z",
+    "LEEF:2.0|Kaspersky|KICS|4|TASK|0x09|device_id=device-qa\tact=quarantine\trt=2026-01-15T08:02:30Z"
+  ],
+  "x-soc": {
+    "instruction": "Включите поддерживаемый экспорт в KSC или у поставщика. На объекте укажите kaspersky с ID управляемого устройства. Отдельно проверьте действие, свежесть и состояние защиты. Схема проверена только на синтетических данных.",
+    "asset": {
+      "id": "fixture-kaspersky",
+      "site": "main",
+      "zone": "IT",
+      "segment": "QA",
+      "kind": "События САЗ",
+      "name": "Проверка События САЗ",
+      "object": "Учебная площадка",
+      "address": "192.0.2.57",
+      "kaspersky": "device-qa"
+    },
+    "synthetic": true,
+    "normalized_fields": [
+      "vendor",
+      "product",
+      "version",
+      "code",
+      "name",
+      "message",
+      "device",
+      "agent",
+      "protection",
+      "action",
+      "threat",
+      "controller",
+      "group",
+      "severity"
+    ],
+    "expected_kinds": [
+      "protection.status",
+      "protection.detection",
+      "protection.action"
+    ],
+    "feed": {
+      "asset": "fixture-kaspersky",
+      "days": 1,
+      "label": "sample-kaspersky",
+      "synthetic": true,
+      "source": "kaspersky"
+    },
+    "syslog_route": {
+      "network": "192.0.2.57/32",
+      "transport": "tls",
+      "encoding": "utf-8",
+      "synthetic": true,
+      "asset": "fixture-kaspersky",
+      "source": "kaspersky"
+    }
+  }
+}

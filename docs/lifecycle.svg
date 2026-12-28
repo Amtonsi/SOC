@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 300" role="img" aria-labelledby="title-life"><title id="title-life">Оценка полноты снимка и расчёт срока</title><defs><marker id="arrow-life" markerWidth="7" markerHeight="7" orient="auto" refX="6" refY="3"><path fill="#44738a" d="M0 0L6 3L0 6Z"/></marker></defs>
+<text x="363" y="141" font-size="13" fill="#526c7d" font-weight="580">Нет итога</text>
+<text x="553" y="163" font-size="13" fill="#526c7d" font-weight="580">Нет оценки</text>
+<text x="740" y="125" font-size="13" fill="#526c7d" font-weight="580">Отдельный расчёт</text>
+<text x="20" y="281" font-size="13" fill="#526c7d" font-weight="580">Устаревший снимок отмечается отдельно. Пустая выборка не подтверждает соблюдение требований.</text>
+<path d="M212 64H258" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-life)"/>
+<path d="M456 64H502" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-life)"/>
+<path d="M692 64H744" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-life)"/>
+<path d="M356 96V186" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-life)"/>
+<path d="M544 96V186" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-life)"/>
+<path d="M647 96V137H850V186" fill="none" stroke-width="1.8" stroke="#44738a" marker-end="url(#arrow-life)"/>
+<g transform="translate(20 32)"><rect width="192" height="64" rx="8" fill="#ffffff" stroke="#c3d6e0"/><text x="96" y="26" text-anchor="middle" fill="#16384d" font-weight="620" font-size="16">Снимок</text><text x="96" y="47" text-anchor="middle" fill="#496579" font-size="13">Актив и run_id</text></g>
+<g transform="translate(258 32)"><rect width="198" height="64" rx="8" fill="#12344b" stroke="#163f57"/><text x="99" y="26" text-anchor="middle" fill="#fff" font-weight="620" font-size="16">Полнота</text><text x="99" y="47" text-anchor="middle" fill="#cde6f0" font-size="13">SID, итоги и флаги</text></g>
+<g transform="translate(502 32)"><rect width="190" height="64" rx="8" fill="#def6f0" stroke="#8acbc1"/><text x="95" y="26" text-anchor="middle" fill="#085f57" font-weight="620" font-size="16">Возраст</text><text x="95" y="47" text-anchor="middle" fill="#29575a" font-size="13">При наличии данных</text></g>
+<g transform="translate(744 32)"><rect width="212" height="64" rx="8" fill="#def6f0" stroke="#8acbc1"/><text x="106" y="26" text-anchor="middle" fill="#085f57" font-weight="620" font-size="16">Порог площадки</text><text x="106" y="47" text-anchor="middle" fill="#29575a" font-size="13">Возраст больше порога</text></g>
+<g transform="translate(258 186)"><rect width="198" height="64" rx="8" fill="#fff1db" stroke="#ddba89"/><text x="99" y="26" text-anchor="middle" fill="#774610" font-weight="620" font-size="16">Неполные данные</text><text x="99" y="47" text-anchor="middle" fill="#805726" font-size="13">Повторить сбор</text></g>
+<g transform="translate(502 186)"><rect width="190" height="64" rx="8" fill="#ffffff" stroke="#c3d6e0"/><text x="95" y="26" text-anchor="middle" fill="#16384d" font-weight="620" font-size="16">Запись отключена</text><text x="95" y="47" text-anchor="middle" fill="#496579" font-size="13">Вне расчёта</text></g>
+<g transform="translate(744 186)"><rect width="212" height="64" rx="8" fill="#ffffff" stroke="#c3d6e0"/><text x="106" y="26" text-anchor="middle" fill="#16384d" font-weight="620" font-size="16">Политика узла</text><text x="106" y="47" text-anchor="middle" fill="#496579" font-size="13">Срок или бессрочность</text></g>
+</svg>
