@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
-from .auth import Input, administrator, database, failure, responder, router, session
+from .auth import Input, administrator, failure, responder, router, session, transaction
 from .db import Asset, Jsonb, audit, canonical, put_asset, sha
 from .indexer import coverage
 from .ingest import ingest
@@ -69,13 +69,13 @@ def index():
 
 
 @app.get("/ready")
-def ready(db=Depends(database)):
+def ready(db=transaction):
     db.execute("SELECT 1 FROM app_user LIMIT 1")
     return {"ok": True}
 
 
 @app.get("/api/options")
-def options(user=Depends(session), db=Depends(database)):
+def options(user=Depends(session), db=transaction):
     scope = Scope(user, Filters())
     assets = db.execute(
         "SELECT id,site,zone,segment,name,coalesce(extra->>'object','') AS object FROM asset WHERE "
@@ -93,7 +93,7 @@ def options(user=Depends(session), db=Depends(database)):
 
 
 @app.get("/api/dashboard")
-def dashboard(f: F, user=Depends(session), db=Depends(database)):
+def dashboard(f: F, user=Depends(session), db=transaction):
     scope = Scope(user, f)
     data = scope.metrics(db)
     data.update(
@@ -111,7 +111,7 @@ def dashboard(f: F, user=Depends(session), db=Depends(database)):
 
 
 @app.get("/api/events/{eid}")
-def event(eid: UUID, user=Depends(session), db=Depends(database)):
+def event(eid: UUID, user=Depends(session), db=transaction):
     row = bound_event(db, user, eid)
     if row.get("original"):
         audit(db, user.login, "evidence.open", eid, site_id=row["site"])
@@ -119,7 +119,7 @@ def event(eid: UUID, user=Depends(session), db=Depends(database)):
 
 
 @app.get("/api/assets/{aid}")
-def asset(aid: str, user=Depends(session), db=Depends(database)):
+def asset(aid: str, user=Depends(session), db=transaction):
     row = bound_asset(db, user, aid)
     coverage(db, [row])
     row["state"] = db.execute(
@@ -136,13 +136,13 @@ def asset(aid: str, user=Depends(session), db=Depends(database)):
 
 
 @app.post("/api/assets")
-def save_asset(a: Asset, user=Depends(administrator), db=Depends(database)):
+def save_asset(a: Asset, user=Depends(administrator), db=transaction):
     put_asset(db, a, user.login)
     return {"id": a.id}
 
 
 @app.get("/api/incidents/{iid}")
-def incident(iid: UUID, user=Depends(session), db=Depends(database)):
+def incident(iid: UUID, user=Depends(session), db=transaction):
     return bound_incident(db, user, iid)
 
 
@@ -154,7 +154,7 @@ class OpenCase(Input):
 
 
 @app.post("/api/incidents", status_code=201)
-def open_case(body: OpenCase, user=Depends(responder), db=Depends(database)):
+def open_case(body: OpenCase, user=Depends(responder), db=transaction):
     """An analyst's decision is explicit and remains distinguishable from a rule hit."""
     eid = body.event_id
     event = bound_event(db, user, eid)
@@ -212,7 +212,7 @@ class Edit(Input):
 
 
 @app.patch("/api/incidents/{iid}")
-def change(iid: UUID, body: Edit, user=Depends(responder), db=Depends(database)):
+def change(iid: UUID, body: Edit, user=Depends(responder), db=transaction):
     row = bound_incident(db, user, iid, True)
     if body.version != row["version"]:
         raise HTTPException(409, "Инцидент уже изменён. Откройте его заново.")
@@ -250,7 +250,7 @@ class View(Input):
 
 
 @app.post("/api/views")
-def save_view(v: View, user=Depends(session), db=Depends(database)):
+def save_view(v: View, user=Depends(session), db=transaction):
     db.execute(
         """INSERT INTO saved_view VALUES(%s,%s,%s) ON CONFLICT(login,name) DO UPDATE SET settings=excluded.settings""",
         (user.login, v.name, Jsonb(v.settings.model_dump(mode="json"))),
@@ -259,7 +259,7 @@ def save_view(v: View, user=Depends(session), db=Depends(database)):
 
 
 @app.delete("/api/views")
-def delete_view(name: str, user=Depends(session), db=Depends(database)):
+def delete_view(name: str, user=Depends(session), db=transaction):
     db.execute("DELETE FROM saved_view WHERE login=%s AND name=%s", (user.login, name))
     return {"ok": True}
 
@@ -289,7 +289,7 @@ def platform_status(db):
 
 
 @app.get("/api/audit")
-def audit_log(user=Depends(session), db=Depends(database)):
+def audit_log(user=Depends(session), db=transaction):
     if user.role not in ("admin", "auditor"):
         failure(db, user.login)
     return db.execute(
@@ -308,14 +308,14 @@ class Feed(Input):
 
 
 @app.get("/api/admin/feeds")
-def feeds(admin=Depends(administrator), db=Depends(database)):
+def feeds(admin=Depends(administrator), db=transaction):
     return db.execute(
         "SELECT label,source,asset,disabled,expires,synthetic FROM api_key ORDER BY label"
     ).fetchall()
 
 
 @app.post("/api/admin/feeds")
-def grant(feed: Feed, admin=Depends(administrator), db=Depends(database)):
+def grant(feed: Feed, admin=Depends(administrator), db=transaction):
     a = bound_asset(db, admin, feed.asset)
     if not a["enabled"] or feed.source not in site()["sources"]:
         raise HTTPException(422, "Поток отключён")
@@ -329,7 +329,7 @@ def grant(feed: Feed, admin=Depends(administrator), db=Depends(database)):
 
 
 @app.delete("/api/admin/feeds/{label}")
-def revoke(label: str, admin=Depends(administrator), db=Depends(database)):
+def revoke(label: str, admin=Depends(administrator), db=transaction):
     db.execute("UPDATE api_key SET disabled=true WHERE label=%s", (label,))
     audit(db, admin.login, "feed.revoke", label)
     return {"ok": True}
@@ -352,13 +352,13 @@ def binding_for(request, db):
 
 
 @app.get("/api/v1/feed")
-def own_feed(request: Request, db=Depends(database)):
+def own_feed(request: Request, db=transaction):
     binding = binding_for(request, db)
     return {k: binding[k] for k in ("label", "asset", "source", "synthetic", "expires")}
 
 
 @app.post("/api/v1/events")
-def batch(request: Request, b: Batch, db=Depends(database)):
+def batch(request: Request, b: Batch, db=transaction):
     binding = binding_for(request, db)
     result = []
     for obj in b.records:
@@ -381,7 +381,7 @@ def export(
     fmt: Literal["csv", "html", "pdf"],
     f: F,
     user=Depends(session),
-    db=Depends(database),
+    db=transaction,
 ):
     from .reports import bundle
 
@@ -408,7 +408,7 @@ def export(
 
 
 @app.get("/api/incidents/{iid}/report/{fmt}")
-def report(iid: UUID, fmt: Literal["csv", "html", "pdf"], user=Depends(session), db=Depends(database)):
+def report(iid: UUID, fmt: Literal["csv", "html", "pdf"], user=Depends(session), db=transaction):
     from .reports import case_report
 
     item = bound_incident(db, user, iid)

@@ -19,6 +19,31 @@ class Access(Portal):
         login(c, name, pw)
         return c, name, pw
 
+    def test_deferred_failure_cannot_issue_session_or_acknowledge_changes(self):
+        from contextlib import contextmanager
+        from unittest.mock import patch
+
+        from soc.auth import COOKIE
+        from soc.db import connect
+        from soc.settings import key, site
+
+        @contextmanager
+        def rejected_commit():
+            # An actual PostgreSQL constraint error raised only when the transaction ends.
+            with connect() as db:
+                db.execute("CREATE TEMP TABLE qa_deferred (id int UNIQUE DEFERRABLE INITIALLY DEFERRED)")
+                db.execute("INSERT INTO qa_deferred VALUES (1), (1)")
+                yield db
+
+        title = "rollback-" + self.uid
+        with client() as fresh, patch("soc.auth.connect", rejected_commit):
+            r = fresh.post("/api/login", json={"login": site()["admin"], "password": key("portal")})
+            changed = self.c.post("/api/views", json={"name": title, "settings": {"site": "main"}})
+        self.assertEqual((r.status_code, changed.status_code), (409, 409))
+        self.assertNotIn(COOKIE, r.cookies)
+        self.assertNotIn("csrf", r.text)
+        self.assertNotIn(title, [v["name"] for v in self.check(self.c.get("/api/options"))["views"]])
+
     def test_isolation_by_site_zone_and_role(self):
         west = self.asset("west", site="west", zone="OT")
         it = self.asset("it")

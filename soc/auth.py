@@ -78,6 +78,11 @@ def database():
         yield db
 
 
+# Finish the shared request transaction before FastAPI sends headers or a session cookie.
+# No endpoint streams data from this connection after returning.
+transaction = Depends(database, scope="function")
+
+
 def failure(db, login, code=403, action="access.denied"):
     audit(db, login, action)
     db.commit()
@@ -145,7 +150,7 @@ def clear(res):
     res.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="strict")
 
 
-def session(request: Request, db=Depends(database)):
+def session(request: Request, db=transaction):
     token = sha(request.cookies.get(COOKIE, ""))
     u = db.execute(
         """SELECT u.login,u.role,u.sites,u.external,s.csrf FROM web_session s
@@ -165,20 +170,20 @@ def session(request: Request, db=Depends(database)):
     return Identity(**u, token=token)
 
 
-def administrator(user=Depends(session), db=Depends(database)):
+def administrator(user=Depends(session), db=transaction):
     if not user.global_admin:
         failure(db, user.login)
     return user
 
 
-def responder(user=Depends(session), db=Depends(database)):
+def responder(user=Depends(session), db=transaction):
     if user.role not in ("admin", "analyst", "ot"):
         failure(db, user.login)
     return user
 
 
 @router.post("/api/login")
-def login(credentials: Login, request: Request, response: Response, db=Depends(database)):
+def login(credentials: Login, request: Request, response: Response, db=transaction):
     login = credentials.login
     peer = request.headers.get("x-real-ip") or (request.client.host if request.client else "local")
     buckets = [sha("user:" + login.casefold()), sha("ip:" + peer)]
@@ -208,7 +213,7 @@ def login(credentials: Login, request: Request, response: Response, db=Depends(d
 
 
 @router.post("/api/logout")
-def logout(response: Response, user=Depends(session), db=Depends(database)):
+def logout(response: Response, user=Depends(session), db=transaction):
     db.execute("DELETE FROM web_session WHERE token=%s", (user.token,))
     audit(db, user.login, "auth.logout")
     clear(response)
@@ -221,14 +226,14 @@ def me(user=Depends(session)):
 
 
 @router.api_route("/internal/authorize", methods=["GET", "HEAD", "POST", "DELETE", "PATCH", "PUT", "OPTIONS"])
-def native(request: Request, user=Depends(administrator), db=Depends(database)):
+def native(request: Request, user=Depends(administrator), db=transaction):
     if request.headers.get("x-audit-native") == "1" and request.headers.get("x-native-context"):
         audit(db, user.login, "native.open", request.headers.get("x-native-context", "")[:32])
     return Response(status_code=204)
 
 
 @router.post("/api/password")
-def change(body: Change, response: Response, user=Depends(session), db=Depends(database)):
+def change(body: Change, response: Response, user=Depends(session), db=transaction):
     if user.external:
         failure(db, user.login)
     keys = [sha("change:" + user.login)]
@@ -250,14 +255,14 @@ def change(body: Change, response: Response, user=Depends(session), db=Depends(d
 
 
 @router.get("/api/admin/users")
-def users(user=Depends(administrator), db=Depends(database)):
+def users(user=Depends(administrator), db=transaction):
     return db.execute(
         "SELECT login,role,sites,external,enabled,created,revision FROM app_user ORDER BY login"
     ).fetchall()
 
 
 @router.post("/api/admin/users")
-def save_user(a: Account, admin=Depends(administrator), db=Depends(database)):
+def save_user(a: Account, admin=Depends(administrator), db=transaction):
     if a.login in (admin.login, site()["admin"]):
         raise HTTPException(409, "Для собственной записи используйте смену пароля")
     if a.sites != ["*"] and not set(a.sites) <= set(site()["sites"]):
