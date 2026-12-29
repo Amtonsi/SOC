@@ -48,13 +48,15 @@ class SyslogLab(Lab):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.sendto(packet("udp").encode("cp1251"), (host, cfg["ports"]["syslog_udp"]))
         for t in ("tcp", "tls"):
-            with socket.create_connection((host, cfg["ports"]["syslog_" + t]), timeout=8) as conn:
-                with conn if t == "tcp" else self.ctx.wrap_socket(conn, server_hostname=host) as w:
-                    w.sendall(packet(t + "-lf").encode() + b"\n" + counted(packet(t + "-bytes").encode()))
-                    if t == "tls":
-                        protocol = w.version()
-                        w.sendall(counted(bad) + counted(packet("tls-resume").encode()))
-        args = dict(section="network", asset="qa-fw", q=label, synthetic="true")
+            with (
+                socket.create_connection((host, cfg["ports"]["syslog_" + t]), timeout=8) as conn,
+                (conn if t == "tcp" else self.ctx.wrap_socket(conn, server_hostname=host)) as w,
+            ):
+                w.sendall(packet(t + "-lf").encode() + b"\n" + counted(packet(t + "-bytes").encode()))
+                if t == "tls":
+                    protocol = w.version()
+                    w.sendall(counted(bad) + counted(packet("tls-resume").encode()))
+        args = {"section": "network", "asset": "qa-fw", "q": label, "synthetic": "true"}
         deadline = time.monotonic() + 60
         while True:
             data = status(c.get("/api/dashboard", params=args)).json()
@@ -79,8 +81,21 @@ class SyslogLab(Lab):
             not status(c.get("/api/dashboard", params={**args, "synthetic": "false"})).json()["events"],
             "Test data leaked",
         )
+        # Capture counters for the direct receiver, not the independent upstream relay.
+        deadline = time.monotonic() + 30
+        while True:
+            h = status(c.get("/api/dashboard", params={"section": "health"})).json()["health"]["syslog"]
+            if h and h["fresh"] and h["at"] > at:
+                break
+            if time.monotonic() > deadline:
+                raise AssertionError("No fresh receiver statistics")
+            time.sleep(1)
+        need(h["udp_buffer_bytes"] >= 4194304, "UDP socket buffer too small")
+        need(h["udp_socket_drops"] == 0 and h["dropped"] == 0, "Kernel or queue losses detected")
+        need(h["udp_unread_bytes"] is not None and h["udp_started"], "Missing socket state")
         self.note(
             "syslog",
+            udp={k: v for k, v in h.items() if k.startswith("udp_") or k in ("dropped", "at")},
             synthetic=True,
             tls=protocol,
             transport=modes,

@@ -13,8 +13,50 @@ import ssl
 import sys
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+
+# Keep the kernel buffer separate from the bounded, durable SQLite queue.
+# Linux limits this request to net.core.rmem_max. Never grant CAP_NET_ADMIN.
+UDP_BUFFER = 4 * 1024 * 1024
+
+
+def bind_udp(host, port):
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        if sock.getsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF) < UDP_BUFFER:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, UDP_BUFFER)
+        sock.bind((host, port))
+        return sock
+    except BaseException:
+        sock.close()
+        raise
+
+
+def udp_stats(sock):
+    """Observe only this IPv4 socket in the process network namespace, even during idle time."""
+    result = {
+        "udp_buffer_bytes": sock.getsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF),
+        "udp_socket_drops": None,
+        "udp_unread_bytes": None,
+    }
+    try:
+        inode = str(os.fstat(sock.fileno()).st_ino)
+        with Path("/proc/net/udp").open(encoding="ascii") as table:
+            for line in table:
+                fields = line.split()
+                if len(fields) < 13 or fields[9] != inode:
+                    continue
+                # The queue column contains TX:RX in hex. Drops is the final decimal field.
+                rx = int(fields[4].split(":")[1], 16)
+                drops = int(fields[-1])
+                if rx >= 0 and drops >= 0:
+                    result.update(udp_socket_drops=drops, udp_unread_bytes=rx)
+                break
+    except (OSError, IndexError, ValueError):
+        # The service may run with a restricted procfs. Unknown must stay distinct from zero.
+        pass
+    return result
 
 
 class Spool:
@@ -117,15 +159,17 @@ def relay(c):
                     break
                 queue.ack(idx)
 
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.bind((c["bind"], c["udp_port"]))
+    sock = bind_udp(c["bind"], c["udp_port"])
+    opened = datetime.now(UTC).isoformat()
     sock.settimeout(0.5)
     threading.Thread(target=sender, daemon=True).start()
     last = 0
     while True:
         if time.monotonic() - last >= 1:
             st = dbfile.with_name("relay.tmp")
-            st.write_text(json.dumps(dict(q.stats(), at=datetime.now(timezone.utc).isoformat())))
+            snapshot = dict(q.stats(), at=datetime.now(UTC).isoformat(), udp_started=opened)
+            snapshot.update(udp_stats(sock))
+            st.write_text(json.dumps(snapshot))
             st.replace(dbfile.with_name("relay.json"))
             last = time.monotonic()
         try:
@@ -138,7 +182,7 @@ def relay(c):
         row = {
             "id": uuid.uuid4().hex,
             "device": device,
-            "at": datetime.now(timezone.utc).isoformat(),
+            "at": datetime.now(UTC).isoformat(),
             "b64": base64.b64encode(packet).decode(),
         }
         q.add(row)

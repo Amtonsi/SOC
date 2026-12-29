@@ -99,6 +99,7 @@ def preview(c):
     view.update(
         webhooks=len(c["notifications"]),
         routes=len(c["syslog_routes"]),
+        udp_buffer="Лимит net.core.rmem_max при необходимости повысится до 4194304 байт",
         tls="импорт" if "cert" in c["tls_import"] else "локальный УЦ",
     )
     print("SOC", VERSION, "· один узел · режим наблюдения")

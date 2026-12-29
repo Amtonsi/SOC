@@ -150,10 +150,14 @@ function health(d,t){
  const counters=[['Поток без тестовых данных',data.eps_60s!=null?n(data.eps_60s)+' EPS':'—'],['Лаг индексирования за минуту',data.mean_lag_s!=null?n(data.mean_lag_s)+' с':'—'],
    ['В ожидании индексатора',n(data.pending)],['Свободно на диске данных',volume?n(data.free_bytes/2**30)+' из '+n(volume/2**30)+' ГиБ':'—'],['Доступно ОЗУ на сервере',data.host_available_mib!=null?n(data.host_available_mib)+' МиБ':'—'],
    ['Срок сертификата входа',age!=null?n(age)+' дн.':'—'],['Последняя копия',h.backup?.at?t(h.backup.at):'Нет сведений'],
-   ['Принято Syslog',n(q.accepted)],['В очереди Syslog',n(q.depth)],['Потери в очереди',n(q.dropped)],['Ошибки декодирования',n(q.decode_errors)],['Ошибки передачи в Wazuh',n(q.mirror_errors)],
+   ['Принято Syslog',n(q.accepted)],['В очереди Syslog',n(q.depth)],['Потери в очереди',n(q.dropped)],
+   ['Потери UDP до очереди',q.fresh?n(q.udp_socket_drops):'—'],['Буфер UDP, байт',q.fresh?n(q.udp_buffer_bytes):'—'],['В буфере UDP, байт',q.fresh?n(q.udp_unread_bytes):'—'],['Сокет UDP открыт',q.fresh?t(q.udp_started):'—'],
+   ['Ошибки декодирования',n(q.decode_errors)],['Ошибки передачи в Wazuh',n(q.mirror_errors)],
    ['Дубликаты',n(h.counters?.duplicates||0)],['Карантин',n(h.counters?.rejected||0)],['Неподтверждённая ротация архивов',n(h.counters?.archive_rotation_unconfirmed||0)]]
  const status=h.worker?.fresh?badge(cluster.status):badge('stale')
- const syslog=q.fresh?badge('current'):badge('unknown','Нет свежих данных')
+ const syslog=!q.fresh?badge('unknown','Нет свежих данных'):
+   q.udp_socket_drops>0?badge('red','Были потери UDP'):
+   q.udp_socket_drops==null?badge('unknown','Нет счётчика UDP'):badge('current')
  return `<div class="duo">${panel('Службы платформы',table(['Модуль','Состояние','Проверка','Время'],rows),status)}${panel('Ресурсы и очереди','<dl class="counts">'+counters.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>',syslog)}</div>`+
  panel('Сертификаты TLS',table(['Назначение','Осталось дней','Состояние'],life))+
  panel('Контроль источников',flowTable(d.assets,t,true))+

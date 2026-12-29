@@ -377,7 +377,7 @@ def initial(c):
     import datetime
 
     for day in (0, 1):
-        name = (datetime.datetime.now(datetime.timezone.utc).date() + datetime.timedelta(days=day)).isoformat()
+        name = (datetime.datetime.now(datetime.UTC).date() + datetime.timedelta(days=day)).isoformat()
         stream = data / "spool" / "forward" / ("ingress-" + name + ".jsonl")
         if not stream.exists():
             save(stream, "", 0o640, 11000, 999)
@@ -392,7 +392,7 @@ def endpoint(host, port):
 
 def render(c, image):
     p = c["ports"]
-    cpu, ram = resources()
+    cpu, _ = resources()
     _, _, _, heap, idx, mgr, dash, pg, node, _ = PROFILES[c["profile"]]
     thread_count = max(2, min(cpu // 2, 8))
     env = {
@@ -488,6 +488,22 @@ def check_ingress(c):
     check("soc-ingress.service" in dependencies, "Для Docker не задана зависимость от сетевых ограничений SOC")
 
 
+def tune_udp(live=Path("/proc/sys/net/core/rmem_max"), conf=Path("/etc/sysctl.d/91-soc-udp.conf")):
+    """Raise only the ceiling for opt-in sockets. Never change the system default or lower a larger limit."""
+    from soc.spool import UDP_BUFFER
+
+    if int(live.read_text()) >= UDP_BUFFER:
+        return
+    line = f"net.core.rmem_max = {UDP_BUFFER}\n"
+    check(
+        not conf.is_symlink() and (not conf.exists() or (conf.is_file() and conf.read_text() == line)),
+        "Проверьте существующий файл 91-soc-udp.conf и согласуйте лимит UDP",
+    )
+    save(conf, line, 0o644)
+    run("sysctl", "-p", conf)
+    check(int(live.read_text()) >= UDP_BUFFER, "Не применён лимит буфера UDP")
+
+
 def firewall(c):
     f = HOME / "ingress.nft"
     save(f, ingress_rules(c))
@@ -526,6 +542,7 @@ WantedBy=multi-user.target
         run("nft", "-s", "-nn", "list", "table", "inet", "soc_ingress", capture=True) + "\n",
     )
     check_ingress(c)
+    tune_udp()
     if int(Path("/proc/sys/vm/max_map_count").read_text()) < 262144:
         save(Path("/etc/sysctl.d/90-soc.conf"), "vm.max_map_count=262144\n", 0o644)
         run("sysctl", "-p", "/etc/sysctl.d/90-soc.conf")

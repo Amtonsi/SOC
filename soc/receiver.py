@@ -17,7 +17,7 @@ from .adapters import parse
 from .db import Jsonb, canonical, connect, count, sha
 from .ingest import ingest, reject_digest, screen
 from .settings import clean_error, report, site, stamp, utc
-from .spool import Spool
+from .spool import Spool, bind_udp, udp_stats
 
 ROOT = Path("/spool")
 LIMIT = 150000
@@ -254,7 +254,7 @@ class Server(asyncio.DatagramProtocol):
                 self.mirror_errors += await asyncio.to_thread(deliver, rows)
                 self.queue.ack(rows[-1][0])
                 self.last_error = ""
-            except Exception as ex:
+            except Exception as ex:  # noqa: BLE001 - retain the batch on any downstream failure
                 self.last_error = clean_error(ex)
                 log.warning("queue paused %s", self.last_error)
                 await asyncio.sleep(3)
@@ -265,17 +265,20 @@ class Server(asyncio.DatagramProtocol):
             try:
                 self.mirroring, sent = await asyncio.to_thread(send_mirror)
                 await asyncio.sleep(0.05 if sent == 250 else 2)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - isolate mirror retries from ingestion
                 self.mirror_errors += 1
                 self.mirroring = {"error": clean_error(exc)}
                 await asyncio.sleep(6)
 
-    async def stats(self):
+    async def stats(self, udp):
+        opened = utc().isoformat()
         while True:
             report(
                 "syslog",
                 dict(
                     self.queue.stats(),
+                    **udp_stats(udp),
+                    udp_started=opened,
                     active=self.active,
                     denied=self.denied,
                     decode_errors=self.decode_errors,
@@ -298,14 +301,20 @@ async def main():
     if c["tls_clients"]:
         ctx.load_verify_locations("/syslog-ca.pem")
         ctx.verify_mode = ssl.CERT_REQUIRED
-    await asyncio.get_running_loop().create_datagram_endpoint(lambda: server, local_addr=("0.0.0.0", 5514))
-    tcp = await asyncio.start_server(server.stream, "0.0.0.0", 5514, limit=LIMIT, backlog=64)
-    tls = await asyncio.start_server(
-        server.stream, "0.0.0.0", 6514, ssl=ctx, limit=LIMIT, backlog=64, ssl_handshake_timeout=5
-    )
-    await asyncio.gather(
-        server.send(), server.forwarding(), server.stats(), tcp.serve_forever(), tls.serve_forever()
-    )
+    udp = bind_udp("0.0.0.0", 5514)
+    transport, _ = await asyncio.get_running_loop().create_datagram_endpoint(lambda: server, sock=udp)
+    try:
+        tcp = await asyncio.start_server(server.stream, "0.0.0.0", 5514, limit=LIMIT, backlog=64)
+        tls = await asyncio.start_server(
+            server.stream, "0.0.0.0", 6514, ssl=ctx, limit=LIMIT, backlog=64, ssl_handshake_timeout=5
+        )
+        async with tcp, tls:
+            await asyncio.gather(
+                server.send(), server.forwarding(), server.stats(udp), tcp.serve_forever(), tls.serve_forever()
+            )
+    finally:
+        transport.close()
+        q.close()
 
 
 if __name__ == "__main__":
