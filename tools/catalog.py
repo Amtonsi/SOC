@@ -349,7 +349,7 @@ def profile():
     add(
         "integrity",
         "Целостность и уязвимости",
-        "Укажите разрешённые пути FIM и проверенную контрольную сумму в baseline. Для уязвимостей требуется действующая лента либо доверенный экспорт. Сведения об устранении принимает тот же источник.",
+        "Укажите разрешённые пути FIM и проверенную контрольную сумму в baseline. Для уязвимостей требуется действующая лента либо доверенный экспорт. Сведения об устранении принимает тот же источник. Для SCA сохраняйте идентификатор политики и тип сообщения. Рекомендации по настройке учитываются отдельно от действий администратора.",
         {
             "oneOf": [
                 obj(
@@ -364,6 +364,20 @@ def profile():
                     ),
                 ),
                 obj(
+                    "ts sca",
+                    **BASE,
+                    sca={
+                        "oneOf": [
+                            obj(
+                                "type policy_id check",
+                                type={"const": "check"},
+                                check=obj("id title", id={"type": ["integer", "string"]}, result=TXT, status=TXT),
+                            ),
+                            obj("type policy_id", type={"const": "summary"}, score={"type": "number", "minimum": 0, "maximum": 100}),
+                        ]
+                    },
+                ),
+                obj(
                     "ts vulnerability",
                     **BASE,
                     vulnerability=obj("cve status", severity=TXT, package={"type": ["object", "string"]}),
@@ -375,7 +389,15 @@ def profile():
             dict(ts=DATE, syscheck=dict(path="/qa/service.conf", event="modified", sha256_after="f" * 64)),
         ),
         ("vulnerability.resolved", dict(ts=NEXT, vulnerability=dict(cve="TEST-VULN-0001", status="resolved"))),
-        fields="path event mode sha256_before sha256_after changed_attributes cve package severity status",
+        (
+            "sca.check",
+            dict(
+                ts=DATE,
+                sca=dict(type="check", policy_id="qa", check=dict(id=1, title="Эталон", result="passed")),
+            ),
+        ),
+        ("sca.summary", dict(ts=NEXT, sca=dict(type="summary", policy_id="qa", score=86.5))),
+        fields="path event mode sha256_before sha256_after changed_attributes cve package severity status policy_id check_id result score",
     )
     add(
         "ot",

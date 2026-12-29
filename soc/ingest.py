@@ -223,7 +223,7 @@ def project(db, e):
             update_state(db, e, "device:" + e["subject"], d)
     elif sc == "kaspersky" and d.get("protection"):
         update_state(db, e, "protection", d)
-    elif sc == "integrity":
+    elif sc == "integrity" and e["kind"] != "sca.check":
         update_state(db, e, "finding:" + e["subject"], dict(d, kind=e["kind"]))
     elif sc == "zabbix":
         update_state(db, e, "metrics", d)

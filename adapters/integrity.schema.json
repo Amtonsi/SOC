@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:soc:input:integrity:1",
   "title": "Целостность и уязвимости",
-  "description": "Рекомендуемый формат входа. Примеры синтетические. Укажите разрешённые пути FIM и проверенную контрольную сумму в baseline. Для уязвимостей требуется действующая лента либо доверенный экспорт. Сведения об устранении принимает тот же источник.",
+  "description": "Рекомендуемый формат входа. Примеры синтетические. Укажите разрешённые пути FIM и проверенную контрольную сумму в baseline. Для уязвимостей требуется действующая лента либо доверенный экспорт. Сведения об устранении принимает тот же источник. Для SCA сохраняйте идентификатор политики и тип сообщения. Рекомендации по настройке учитываются отдельно от действий администратора.",
   "oneOf": [
     {
       "type": "object",
@@ -55,6 +55,96 @@
               "maxItems": 1024
             }
           }
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Устойчивый идентификатор сообщения у источника"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "ts",
+        "sca"
+      ],
+      "properties": {
+        "ts": {
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "description": "Время наблюдения, RFC 3339 с часовым поясом"
+        },
+        "sca": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "type",
+                "policy_id",
+                "check"
+              ],
+              "properties": {
+                "type": {
+                  "const": "check"
+                },
+                "policy_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "check": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "title"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "result": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type",
+                "policy_id"
+              ],
+              "properties": {
+                "type": {
+                  "const": "summary"
+                },
+                "policy_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              }
+            }
+          ]
         },
         "uid": {
           "type": "string",
@@ -128,10 +218,30 @@
         "cve": "TEST-VULN-0001",
         "status": "resolved"
       }
+    },
+    {
+      "ts": "2026-01-15T08:00:00Z",
+      "sca": {
+        "type": "check",
+        "policy_id": "qa",
+        "check": {
+          "id": 1,
+          "title": "Эталон",
+          "result": "passed"
+        }
+      }
+    },
+    {
+      "ts": "2026-01-15T08:02:30Z",
+      "sca": {
+        "type": "summary",
+        "policy_id": "qa",
+        "score": 86.5
+      }
     }
   ],
   "x-soc": {
-    "instruction": "Укажите разрешённые пути FIM и проверенную контрольную сумму в baseline. Для уязвимостей требуется действующая лента либо доверенный экспорт. Сведения об устранении принимает тот же источник.",
+    "instruction": "Укажите разрешённые пути FIM и проверенную контрольную сумму в baseline. Для уязвимостей требуется действующая лента либо доверенный экспорт. Сведения об устранении принимает тот же источник. Для SCA сохраняйте идентификатор политики и тип сообщения. Рекомендации по настройке учитываются отдельно от действий администратора.",
     "asset": {
       "id": "fixture-integrity",
       "site": "main",
@@ -153,11 +263,17 @@
       "cve",
       "package",
       "severity",
-      "status"
+      "status",
+      "policy_id",
+      "check_id",
+      "result",
+      "score"
     ],
     "expected_kinds": [
       "file.integrity",
-      "vulnerability.resolved"
+      "vulnerability.resolved",
+      "sca.check",
+      "sca.summary"
     ],
     "feed": {
       "asset": "fixture-integrity",

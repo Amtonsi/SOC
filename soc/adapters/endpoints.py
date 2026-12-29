@@ -331,8 +331,37 @@ def linux(raw):
     )
 
 
+def assessment(d):
+    """A benchmark observation is neither a file mutation nor a vulnerability finding."""
+    if not isinstance(d, dict) or d.get("type") not in ("check", "summary"):
+        raise Invalid("Тип сообщения SCA")
+    policy = str(d.get("policy_id") or d.get("policy") or "").strip()
+    if not policy or len(policy) > 220:
+        raise Invalid("Не указана политика SCA")
+    if d["type"] == "summary":
+        info = only(d, "score", "passed", "failed", "invalid", "total_checks")
+        if "score" in info and (type(info["score"]) not in (float, int) or not 0 <= info["score"] <= 100):
+            raise Invalid("Некорректная оценка SCA")
+        info["policy_id"] = policy
+        return Event("sca.summary", "Оценка конфигурации · " + policy[:134], info, "sca:" + policy)
+    check = d.get("check")
+    if not isinstance(check, dict) or check.get("id") is None:
+        raise Invalid("Нет идентификатора проверки SCA")
+    tag = str(check["id"]).strip()
+    if not tag or len(tag) > 96:
+        raise Invalid("Идентификатор проверки SCA")
+    result = str(check.get("result") or check.get("status") or "unknown").casefold()
+    if result not in ("passed", "failed", "not applicable"):
+        result = "unknown"
+    title = str(check.get("title") or tag)[:250]
+    info = {"policy_id": policy, "check_id": tag, "title": title, "result": result}
+    return Event("sca.check", "Проверка SCA · " + title[:150], info, "sca:" + policy + ":" + tag)
+
+
 @adapter("integrity")
 def integrity(raw):
+    if "sca" in raw:
+        return assessment(raw["sca"])
     d = raw.get("syscheck", raw.get("vulnerability", raw))
     if not isinstance(d, dict):
         raise Invalid("Ожидается объект")

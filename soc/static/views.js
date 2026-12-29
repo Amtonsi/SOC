@@ -111,7 +111,7 @@ function current(d,t){
  if(s==='accounts')return accounts(d,t)
  if(s==='systems')return make(['Агент','Связь','Версия','ОС'],v=>[esc(v.id),badge(v.status),esc(v.version||'—'),esc(v.os?.name||'—')],'Нет данных агентов')
  if(s==='usb')return make(['Модель','Последнее наблюдение','Серийный номер','ID устройства'],v=>[esc(v.model||'—'),esc(({connected:'Подключён',disconnected:'Отключён',present_on_start:'При старте',present_after_gap:'После перерыва',metadata:'Уточнены сведения'})[v.action]),esc(v.serial||'—'),esc(v.device_id)],'Устройства не наблюдались')
- if(s==='integrity')return make(['Файл или уязвимость','Событие','Состояние'],(v,x)=>[esc(x.subject.slice(8)),esc(v.event||v.severity||'—'),esc(v.kind==='vulnerability.resolved'?'Устранено':v.kind==='vulnerability.detected'?'Обнаружено':'Изменение')],'Подтверждённых наблюдений пока нет')
+ if(s==='integrity')return make(['Файл, политика или уязвимость','Событие','Состояние'],(v,x)=>v.kind==='sca.summary'?[esc(v.policy_id),'Оценка SCA',esc(Number.isFinite(v.score)?v.score.toLocaleString('ru-RU',{maximumFractionDigits:1})+' %':'Нет оценки')]:[esc(x.subject.slice(8)),esc(v.event||v.severity||'—'),esc(v.kind==='vulnerability.resolved'?'Устранено':v.kind==='vulnerability.detected'?'Обнаружено':'Изменение')],'Подтверждённых наблюдений пока нет')
  if(s==='protection')return make(['Устройство','Агент','Продукт','Состояние защиты','Действие'],v=>{
     const state=String(v.protection||'').toLowerCase()
     const label=['on','enabled','protected','включена'].includes(state)?badge('ok','Включена'):

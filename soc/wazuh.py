@@ -50,6 +50,15 @@ def classify(row):
                 local = original
         except ValueError:
             pass
+    # Route Wazuh assessment metadata before examining untrusted recommendation text.
+    # A check may quote sudoers, authentication logs and entire example commands.
+    if loc == "sca" or isinstance(data.get("sca"), dict):
+        assessment = local if local.get("type") else data.get("sca") or local
+        if isinstance(assessment, dict) and assessment.get("type") in ("check", "summary"):
+            return "integrity", {"sca": assessment}
+        return "json", {"title": "Wazuh SCA · служебная запись", "message": text}
+    if loc in ("rootcheck", "wazuh-monitord"):
+        return "json", {"title": "Wazuh · " + loc, "message": text}
     for k, src in [("password_audit_v2", "password"), ("usb_storage", "usb"), ("password_policy", "policy")]:
         if k in local:
             return src, local[k]
