@@ -345,3 +345,67 @@ pre{border-radius:9px;padding:13px;background:var(--bg);font:12px/1.6 Consolas,m
 #titlebar .row{width:100%}
 #titlebar .row button[data-action=refresh]{margin-left:auto}
 }
+
+/* Автоматическое подключение и журнал конфигурации */
+.header-changes{position:relative;overflow:visible}
+.header-changes>span{position:absolute;inset:-1px -4px auto auto;height:18px;min-width:18px;padding:0 4px;border-radius:10px;background:var(--a2);color:var(--paper);font-size:10px;font-weight:650;line-height:18px;text-align:center}
+.devicebar,.review-head,.devicebar-summary,.device-label,.syslog-host,.log-meta{display:flex;align-items:center;gap:12px}
+.devicebar,.review-head,.log-meta{justify-content:space-between;flex-wrap:wrap}
+.devicebar{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:14px 18px}
+.devicebar-summary>span,.device-label>svg{color:var(--a)}
+.devicebar-summary>span{display:grid;place-items:center;background:var(--hover);height:40px;width:40px;border-radius:11px}
+.devicebar-summary strong,.devicebar-summary small,.syslog-host strong,.syslog-host small{display:block}
+.devicebar-summary small,.syslog-host small,.device-log small{color:var(--sub);font-size:12px;margin-top:3px}
+.devicebar .primary,.welcome-device .primary,.devicebar .tool{min-height:38px}
+.welcome-device,.device-card,.device-log{background:var(--paper);padding:18px;border:1px solid var(--line);border-radius:13px;display:flex;flex-direction:column;gap:13px;overflow-wrap:anywhere}
+.device-card{padding:14px}
+.device-card .facts{margin:0}
+.device-label{font-size:15px;line-height:1.4;font-weight:610;color:var(--strong)}
+.syslog-host{border:1px solid var(--line);padding:12px 16px;border-radius:10px;background:var(--hover);flex-wrap:wrap}
+.syslog-host strong{letter-spacing:.01em;font-size:21px;line-height:1.4;font-variant-numeric:tabular-nums}
+.syslog-host>div:last-child{margin-left:auto}
+.syslog-host .tool{background:var(--paper);min-width:34px;padding:0 7px}
+.syslog-host .tool span{font-size:12px}
+#network-file>.pair:has([hidden]){grid-template-columns:100%}
+#out-interface label{display:grid;gap:6px}
+#out-interface input{width:100%}
+.device-alert{border-left:3px solid var(--yellow);padding:3px 12px;color:var(--sub);line-height:1.45}
+.device-networks{list-style:none;padding:0;margin:8px 0;max-height:180px;overflow:auto}
+.device-networks li{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.device-networks li span{color:var(--sub)}
+.device-networks code,.device-digest{font-size:12px;color:var(--a2);overflow-wrap:anywhere}
+#device-history{display:grid;gap:14px;min-width:0}
+.device-log{box-shadow:inset 3px 0 var(--a);min-width:0;gap:9px}
+.device-log.seen{box-shadow:inset 3px 0 var(--line)}
+.device-log.issue{box-shadow:inset 3px 0 var(--yellow)}
+.log-meta{gap:5px}
+.log-meta strong{font-size:13px;color:var(--a2)}
+.device-log.issue .log-meta strong{color:var(--yellow)}
+.inside .device-log h3{margin:0}
+.device-log details,.welcome-device details{min-width:0}
+.device-log summary,.welcome-device summary{font-size:13px;cursor:pointer;color:var(--a2);font-weight:520}
+.device-log .diff{width:100%;min-width:0;table-layout:fixed;margin-top:8px}
+.device-log .diff th,.device-log .diff td{text-align:left;padding:7px 8px;font-size:12px;white-space:normal;overflow-wrap:anywhere;vertical-align:top;height:auto;max-width:none;line-height:1.5}
+.device-log .diff td code{display:block;color:var(--sub);font-size:11px}
+.device-log .diff td:last-child{color:var(--a2);background:var(--hover)}
+.device-log .diff th:first-child{width:44%}
+@media(max-width:600px){
+ .welcome-device,.device-log,.device-card,.devicebar{padding:13px}
+ .devicebar .row{width:100%;gap:6px}
+ .devicebar .row button{flex-grow:1;padding:0 8px;font-size:12px}
+ .syslog-host{padding:10px;gap:7px}
+ .syslog-host strong{font-size:17px}
+ .device-log .diff th,.device-log .diff td{padding:6px 4px;font-size:11.5px}
+ .device-log .diff td code{font-size:10px}
+ .devicebar-summary small{line-height:1.5}
+ .header-changes>span{right:0}
+ .header-changes{width:32px}
+}
+
+.device-live{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;padding:10px 0;border-block:1px solid var(--line);flex-wrap:wrap;min-height:48px}
+.device-live small{display:block;color:var(--sub);font-size:12px;line-height:1.4}
+.device-live strong{display:block;color:var(--strong);margin-top:3px;font-size:14px;overflow-wrap:anywhere}
+.device-live .link{padding-inline:0}
+
+.host-identity{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;background:var(--hover);color:var(--sub);padding:11px 14px;border-inline-start:3px solid var(--a);border-radius:6px}
+.host-identity strong{color:var(--a2);overflow-wrap:anywhere}

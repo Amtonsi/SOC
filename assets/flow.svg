@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="932" viewBox="0 0 1200 932" role="img" aria-labelledby="title desc">
+  <title id="title">Как устройство появляется в SOC</title>
+  <desc id="desc">Коммутатор отправляет Syslog на сервер. На рабочей станции устанавливаем агент из персонального пакета. Сервер связывает источник с активом, сохраняет историю изменений и события, проверяет правила и передаёт состояние потока в Zabbix. Оператор видит результаты на портале.</desc>
+  <defs>
+    <linearGradient id="navy" x2="1" y2="1"><stop stop-color="#06172d"/><stop offset="1" stop-color="#163755"/></linearGradient>
+    <marker id="end" markerWidth="12" markerHeight="12" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5 0 10Z" fill="#66d8fa"/></marker>
+    <style>
+      text{font-family:Arial,"Liberation Sans",sans-serif;fill:#f5fbff}
+      .title{font-size:38px;font-weight:700}.heading{font-size:26px;font-weight:700}
+      .note{font-size:22px;fill:#c6deef}.label{font-weight:700;font-size:19px;fill:#80e2ff;letter-spacing:1.8px}
+      .node{fill:#122f4b;stroke:#427499;stroke-width:1.8}
+      .paper{fill:#f1fbff;stroke:#88ecff;stroke-width:2}
+      .ink{fill:#082946}.muted{fill:#284866;font-size:22px}.line{stroke:#66d8fa;stroke-width:3;fill:none;stroke-linejoin:round;marker-end:url(#end)}
+      .wire{stroke:#66d8fa;stroke-width:3;fill:none}
+      .outline{fill:none;stroke:#7edcfc;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+    </style>
+  </defs>
+  <rect width="1200" height="932" rx="24" fill="url(#navy)"/>
+  <text x="46" y="64" class="title">Как устройство появляется в SOC</text>
+  <text x="1153" y="62" text-anchor="end" class="label">CENTOS STREAM 10  /  DOCKER</text>
+
+  <rect x="44" y="104" width="535" height="123" rx="14" class="node"/>
+  <g class="outline" transform="translate(69,141)">
+    <rect x="0" y="0" width="67" height="40" rx="6"/><path d="M10 12h8v11h-8z M25 12h8v11h-8z M40 12h8v11h-8z M57 13v2 M57 21v2"/>
+  </g>
+  <text x="161" y="146" class="heading">Коммутатор или МЭ</text>
+  <text x="161" y="181" class="note">Указываем адрес сервера Syslog.</text>
+  <text x="161" y="208" class="note">Отправляем штатное событие.</text>
+
+  <rect x="621" y="104" width="535" height="123" rx="14" class="node"/>
+  <g class="outline" transform="translate(650,138)">
+    <rect x="0" y="0" width="61" height="37" rx="4"/><path d="M23 37v12h15V37M15 49h32M10 27h41"/>
+  </g>
+  <text x="735" y="146" class="heading">АРМ Windows или Linux</text>
+  <text x="735" y="181" class="note">Скачиваем персональный ZIP.</text>
+  <text x="735" y="208" class="note">Устанавливаем агент на АРМ.</text>
+
+  <path d="M311 227V270" class="line"/><path d="M888 227V270" class="line"/>
+  <rect x="44" y="274" width="535" height="106" rx="14" class="node"/>
+  <text x="72" y="317" class="heading">Приёмник Syslog</text>
+  <text x="72" y="353" class="note">UDP или TCP 514. Проверяем сеть и IP.</text>
+  <rect x="621" y="274" width="535" height="106" rx="14" class="node"/>
+  <text x="649" y="317" class="heading">Wazuh Manager</text>
+  <text x="649" y="353" class="note">Сверяем ID агента и первую связь.</text>
+  <path d="M311 380V422" class="line"/><path d="M888 380V422" class="line"/>
+
+  <rect x="44" y="426" width="1112" height="128" rx="14" class="paper"/>
+  <text x="72" y="467" class="heading ink">SOC связывает источник с карточкой актива</text>
+  <text x="72" y="504" class="muted">Для Syslog создаём привязку при первом сообщении. Для АРМ резервируем её при выдаче ZIP.</text>
+  <text x="72" y="533" class="muted">Сохраняем изменения по полям, приводим события к общей схеме и проверяем правила.</text>
+
+  <path d="M219 554V596 M600 554V596 M981 554V596" class="wire"/>
+  <path d="M219 575V596" class="line"/><path d="M600 575V596" class="line"/><path d="M981 575V596" class="line"/>
+  <rect x="44" y="600" width="350" height="145" rx="14" class="node"/>
+  <text x="70" y="644" class="heading">PostgreSQL</text>
+  <text x="70" y="682" class="note">События, карточки,</text>
+  <text x="70" y="712" class="note">инциденты и история</text>
+  <rect x="425" y="600" width="350" height="145" rx="14" class="node"/>
+  <text x="451" y="644" class="heading">Wazuh Indexer</text>
+  <text x="451" y="682" class="note">Поиск по событиям</text>
+  <text x="451" y="712" class="note">и инцидентам</text>
+  <rect x="806" y="600" width="350" height="145" rx="14" class="node"/>
+  <text x="832" y="644" class="heading">Zabbix и Agent 2</text>
+  <text x="832" y="682" class="note">Обнаружение узла</text>
+  <text x="832" y="712" class="note">и контроль потока</text>
+  <path d="M219 745V787" class="line"/><path d="M600 745V787" class="line"/><path d="M981 745V787" class="line"/>
+
+  <rect x="44" y="791" width="1112" height="104" rx="14" fill="#0a4861" stroke="#64d7f4" stroke-width="2"/>
+  <text x="72" y="834" class="heading">Оператор открывает портал SOC</text>
+  <text x="72" y="869" class="note">Сверяем «Было» и «Стало», проверяем поступление событий и открываем карточку инцидента.</text>
+</svg>

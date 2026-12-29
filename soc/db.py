@@ -18,6 +18,11 @@ from .settings import BASE, json_file, key, site
 ROLES = ("admin", "analyst", "ot", "auditor", "operator")
 
 
+def stream_subject(source):
+    """Manager heartbeats and password snapshots are independent of the last event in those feeds."""
+    return {"agent": "connection", "password": "snapshot"}.get(source, "last")
+
+
 def connect():
     if os.getenv("SOC_TEST_DSN"):
         return psycopg.connect(os.environ["SOC_TEST_DSN"], row_factory=dict_row)
@@ -75,7 +80,8 @@ def previous(db, k, default=None):
 
 def password_hash(value):
     if not 14 <= len(value.encode()) <= 128 or not all(
-        any(fn(ch) for ch in value) for fn in (str.isupper, str.islower, str.isdigit, lambda x: not x.isalnum())
+        any(fn(ch) for ch in value)
+        for fn in (str.isupper, str.islower, str.isdigit, lambda x: not x.isalnum())
     ):
         raise ValueError("Пароль от 14 до 128 байт. Нужны оба регистра, цифра и специальный символ.")
     salt = secrets.token_bytes(16)
@@ -129,18 +135,45 @@ class Asset(Strict):
         return v or None
 
 
-def put_asset(db, a, user, from_file=False):
+def pending_address(db, address):
+    """Call under the same address lock used by automatic and manual registration."""
+    return (
+        db.execute(
+            "SELECT 1 FROM package_request WHERE address=%s::inet AND stage IN ('creating','uncertain')",
+            (address,),
+        ).fetchone()
+        is not None
+    )
+
+
+def put_asset(db, a, user, from_file=False, *, combined=False):
     c = site()
     if a.site not in c["sites"] or any(
         not 1 <= v <= 31536000 or s not in c["sources"] + ["agent", "soc"] for s, v in a.expected.items()
     ):
         raise ValueError("Площадка или интервал источника")
+    db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (a.id,))
     old = db.execute("SELECT * FROM asset WHERE id=%s FOR UPDATE", (a.id,)).fetchone()
     if old and (old["site"] != a.site or old["zone"] != a.zone or old["agent"] and old["agent"] != a.agent):
         raise ValueError("Для переноса актива требуется новое удостоверение и архивирование прежнего")
     fp = sha(canonical(a.model_dump()))
     if from_file and previous(db, "asset:" + a.id) == fp and old:
         return
+    if not combined:
+        from .devices import binding, inventory, record
+
+        b = binding(db, a.id)
+        if b and b["family"] == "syslog" and (a.address != b["peer"] or a.agent):
+            raise ValueError("Нельзя менять адрес или назначать агента привязанному источнику")
+        if a.address and (not old or str(old["address"]) != a.address):
+            db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,1))", (a.address,))
+            if pending_address(db, a.address):
+                raise ValueError("Адрес зарезервирован для пакета АРМ")
+            if db.execute(
+                "SELECT 1 FROM device_binding WHERE family='syslog' AND peer=%s AND asset<>%s",
+                (a.address, a.id),
+            ).fetchone():
+                raise ValueError("Адрес уже используется автоматическим маршрутом")
     data = a.model_dump()
     extra = {k: data.pop(k) for k in ("vlan", "object", "network")}
     data.update(extra=Jsonb(extra), expected=Jsonb(a.expected))
@@ -153,12 +186,30 @@ def put_asset(db, a, user, from_file=False):
         criticality=excluded.criticality,enabled=excluded.enabled,expected=excluded.expected,extra=excluded.extra""",
         data,
     )
-    audit(db, user, "asset.update" if old else "asset.create", a.id, a.model_dump(), a.site)
+    audit(
+        db,
+        user,
+        "asset.update" if old else "asset.create",
+        a.id,
+        a.model_dump(),
+        a.site,
+    )
+    if not combined and user != "installer":
+        record(
+            db,
+            user,
+            "asset.update" if old else "asset.create",
+            a,
+            "assets.json" if from_file else "Портал",
+            "Изменение реестра" if old else "Добавление в реестр",
+            {"asset": inventory(old)} if old else {},
+            {"asset": a.model_dump()},
+        )
     if from_file:
         mark(db, "asset:" + a.id, fp)
 
 
-def bootstrap(db):
+def bootstrap(db, previous_intake=None):
     db.execute((BASE / "schema.sql").read_text())
     c = site()
     if not db.execute("SELECT 1 FROM app_user LIMIT 1").fetchone():
@@ -188,11 +239,16 @@ def bootstrap(db):
             ),
             "installer",
         )
+    from .devices import publish_intake
     from .rules import policies
 
+    publish_intake(db, previous_intake)
     p = policies()
     h = sha(canonical(p))
     if previous(db, "rules") != h:
-        db.execute("INSERT INTO policy_change(actor,digest,document) VALUES ('config',%s,%s)", (h, Jsonb(p)))
+        db.execute(
+            "INSERT INTO policy_change(actor,digest,document) VALUES ('config',%s,%s)",
+            (h, Jsonb(p)),
+        )
         audit(db, "config", "rules.publish", h, {"previous": previous(db, "rules")})
         mark(db, "rules", h)

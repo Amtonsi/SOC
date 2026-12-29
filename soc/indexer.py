@@ -8,7 +8,7 @@ from pathlib import Path
 
 import httpx
 
-from .db import canonical, connect
+from .db import canonical, connect, stream_subject
 from .settings import CA, key, site, utc
 
 INDEX = "https://wazuh.indexer:9200"
@@ -39,7 +39,7 @@ def expect(response):
     return response.json()
 
 
-KEYWORDS = "id site zone segment asset name source kind subject quality rule status owner mitre os address agent object device protocol src dst action code".split()
+KEYWORDS = "id site zone segment asset name netbios source kind subject quality rule status owner mitre os address agent object device protocol src dst action code".split()
 PROPERTIES = {k: {"type": "keyword", "ignore_above": 512} for k in KEYWORDS}
 PROPERTIES.update({k: {"type": "date"} for k in ("ts", "received", "first_seen", "updated", "indexed_at")})
 PROPERTIES.update(
@@ -82,8 +82,17 @@ def provision():
                     "allowed_actions": ["crud", "create_index", "manage", "indices_monitor"],
                 },
                 {
-                    "index_patterns": ["wazuh-archives-*", "wazuh-alerts-*", "wazuh-states-vulnerabilities-*"],
-                    "allowed_actions": ["read", "indices_monitor", "indices:admin/delete", "indices:admin/get"],
+                    "index_patterns": [
+                        "wazuh-archives-*",
+                        "wazuh-alerts-*",
+                        "wazuh-states-vulnerabilities-*",
+                    ],
+                    "allowed_actions": [
+                        "read",
+                        "indices_monitor",
+                        "indices:admin/delete",
+                        "indices:admin/get",
+                    ],
                 },
             ],
         }
@@ -106,7 +115,11 @@ def provision():
                     "index_patterns": ["soc-events-*", "soc-incidents-v1", "soc-state-v1"],
                     "priority": 300,
                     "template": {
-                        "settings": {"number_of_replicas": 0, "number_of_shards": 1, "refresh_interval": "2s"},
+                        "settings": {
+                            "number_of_replicas": 0,
+                            "number_of_shards": 1,
+                            "refresh_interval": "2s",
+                        },
                         "mappings": {"dynamic": False, "properties": PROPERTIES},
                     },
                 },
@@ -115,8 +128,13 @@ def provision():
         for name in ["soc-state-v1", "soc-incidents-v1", "soc-events-" + utc().strftime("%Y.%m.%d")]:
             if a.head("/" + name).status_code == 404:
                 expect(a.put("/" + name, json={}))
+            elif name == "soc-state-v1":
+                # A template does not change an existing registry index during an upgrade.
+                expect(
+                    a.put("/" + name + "/_mapping", json={"properties": {"netbios": PROPERTIES["netbios"]}})
+                )
     with client() as writer:
-        if not expect(writer.get("/_cluster/health")).get("status") in ["yellow", "green"]:
+        if expect(writer.get("/_cluster/health")).get("status") not in ["yellow", "green"]:
             raise RuntimeError("Состояние Indexer")
     print("OpenSearch role, mappings and scoped user verified")
 
@@ -166,9 +184,11 @@ def multi(c, entries):
         raise RuntimeError(
             "Ошибка пакета "
             + str(
-                [o["index"].get("error", {}).get("type") for o in response["items"] if o["index"].get("error")][
-                    :2
-                ]
+                [
+                    o["index"].get("error", {}).get("type")
+                    for o in response["items"]
+                    if o["index"].get("error")
+                ][:2]
             )
         )
 
@@ -235,22 +255,44 @@ def publish(batch=300):
 
 
 def coverage(db, assets, synthetic=False):
+    ids = [a["id"] for a in assets]
+    if not ids:
+        return assets
     vals = db.execute(
-        """SELECT asset,source,subject,ts,received,quality,event_id FROM state WHERE asset=ANY(%s::text[]) AND subject IN ('snapshot','last')
-        AND synthetic=%s""",
-        ([a["id"] for a in assets], synthetic),
+        """SELECT asset,source,subject,ts,received,quality,event_id,
+           CASE WHEN subject='connection' THEN data->>'status' END AS connection
+           FROM state WHERE asset=ANY(%s::text[]) AND subject IN ('snapshot','last','connection')
+           AND synthetic=%s""",
+        (ids, synthetic),
     ).fetchall()
-    streams = {
-        (x["asset"], x["source"]): x
-        for x in vals
-        if x["subject"] == ("snapshot" if x["source"] == "password" else "last")
-    }
+    streams = {(x["asset"], x["source"]): x for x in vals if x["subject"] == stream_subject(x["source"])}
+    pending = set()
+    if not synthetic and any("agent" in a["expected"] for a in assets):
+        pending = {
+            row["asset"]
+            for row in db.execute(
+                """SELECT asset FROM package_request WHERE asset=ANY(%s::text[])
+                   AND stage='issued' AND confirmed_at IS NULL""",
+                (ids,),
+            )
+        }
+    pending_states = ("pending", "never_connected")
+    now = utc()
     for a in assets:
         availability = []
         for src, limit in a["expected"].items():
             x = streams.get((a["id"], src))
-            age = (utc() - x["ts"]).total_seconds() if x else None
-            state = "missing" if not x else "stale" if age > limit else x["quality"]
+            if not x:
+                waiting = (
+                    src == "agent" and a["id"] in pending and (now - a["created"]).total_seconds() <= limit
+                )
+                state = "pending" if waiting else "missing"
+            elif (now - x["ts"]).total_seconds() > limit:
+                state = "stale"
+            elif src == "agent" and x["connection"] != "active":
+                state = x["connection"] or "missing"
+            else:
+                state = x["quality"]
             availability.append(
                 dict(
                     source=src,
@@ -261,7 +303,7 @@ def coverage(db, assets, synthetic=False):
                 )
             )
         a["streams"] = availability
-        a["missing"] = sum(x["status"] not in ("ok", "receipt_time") for x in availability)
+        a["missing"] = sum(x["status"] not in ("ok", "receipt_time", *pending_states) for x in availability)
         a["status"] = (
             "disabled"
             if not a["enabled"]
@@ -269,6 +311,8 @@ def coverage(db, assets, synthetic=False):
             if not availability
             else "gap"
             if a["missing"]
+            else "pending"
+            if any(x["status"] in pending_states for x in availability)
             else "current"
         )
     return assets
@@ -276,7 +320,12 @@ def coverage(db, assets, synthetic=False):
 
 def states():
     with connect() as db, client() as c:
-        assets = coverage(db, db.execute("SELECT * FROM asset").fetchall())
+        assets = db.execute(
+            "SELECT a.*,n.netbios FROM asset a LEFT JOIN asset_netbios n ON n.asset=a.id"
+        ).fetchall()
+        simulated = {r["asset"] for r in db.execute("SELECT asset FROM device_binding WHERE synthetic")}
+        for mode in (False, True):
+            coverage(db, [a for a in assets if (a["id"] in simulated) == mode], mode)
         snaps = {
             x["asset"]: x
             for x in db.execute(
@@ -294,8 +343,8 @@ def states():
                 asset=a["id"],
                 kind="asset",
                 priority=a["criticality"],
-                title=a["name"],
-                synthetic=False,
+                title=a.get("netbios") or a["name"],
+                synthetic=a["id"] in simulated,
             )
             snap = snaps.get(a["id"])
             if snap:

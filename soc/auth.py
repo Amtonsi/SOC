@@ -163,6 +163,8 @@ def session(request: Request, db=transaction):
     if request.url.path != "/internal/authorize" and request.method not in ("GET", "HEAD", "OPTIONS"):
         if not secrets.compare_digest(u["csrf"].encode(), request.headers.get("x-csrf-token", "").encode()):
             failure(db, u["login"], action="csrf.denied")
+    if request.url.path == "/api/changes/pulse":
+        return Identity(**u, token=token)
     db.execute(
         """UPDATE web_session SET expires=now()+%s WHERE token=%s AND expires<now()+%s""",
         (timedelta(minutes=site()["session_minutes"]), token, timedelta(minutes=site()["session_minutes"] - 1)),

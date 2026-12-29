@@ -95,6 +95,11 @@ def published_sources():
 
 def check_site(c, host=True):
     default = template()
+    # The 0.1.5 format had no registration policy or generic Syslog decoder.
+    if isinstance(c, dict) and "onboarding" not in c:
+        c["onboarding"] = default["onboarding"].copy()
+        if isinstance(c.get("sources"), list) and "json" in c["sources"] and "syslog" not in c["sources"]:
+            c["sources"] = c["sources"] + ["syslog"]
     check(isinstance(c, dict) and set(default) == set(c), "Сверьте набор параметров с site.example.json")
     check(c["profile"] in PROFILES, "Неизвестный профиль")
     check(
@@ -118,10 +123,26 @@ def check_site(c, host=True):
     p = c["ports"]
     check(
         set(p) == set(default["ports"])
-        and all(type(a) == int and 1 <= a <= 65535 and a != 22 for a in p.values()),
+        and all(type(a) is int and 1 <= a <= 65535 and a != 22 for a in p.values()),
         "Ошибка портов",
     )
     check(len(set(v for k, v in p.items() if k != "syslog_udp")) == len(p) - 1, "Совпадение TCP-портов")
+    auto = c["onboarding"]
+    check(
+        isinstance(auto, dict)
+        and set(auto) == set(default["onboarding"])
+        and all(type(auto[x]) is bool for x in ("syslog", "agents", "port_514"))
+        and type(auto["limit"]) is int
+        and 1 <= auto["limit"] <= 100000
+        and isinstance(auto["profiles"], list)
+        and len(auto["profiles"]) <= 1024,
+        "Параметры автоматической регистрации",
+    )
+    if auto["port_514"]:
+        check(
+            all(v != 514 for k, v in p.items() if k not in ("syslog_tcp", "syslog_udp")),
+            "Для Syslog нужен свободный TCP-порт 514 или отключите port_514",
+        )
     ZoneInfo(c["timezone"])
     check(1 <= c["raw_days"] <= c["retention_days"] <= 3650, "Срок хранения")
     check(isinstance(c["sites"], dict) and c["sites"] and len(c["sites"]) <= 1000, "Нужна площадка")
@@ -137,6 +158,27 @@ def check_site(c, host=True):
             and 1 <= v["password_days"] <= 3650,
             "Параметры площадки",
         )
+    used = set()
+    for profile in auto["profiles"]:
+        check(
+            isinstance(profile, dict)
+            and set(profile) - {"synthetic"} == {"network", "site", "zone", "segment"}
+            and type(profile.get("synthetic", False)) is bool
+            and all(isinstance(profile[k], str) for k in ("network", "site", "zone", "segment"))
+            and profile["zone"] in ("IT", "OT", "DMZ")
+            and profile["site"] in c["sites"]
+            and profile["segment"].isprintable()
+            and 0 < len(profile["segment"].strip()) <= len(profile["segment"]) <= 96,
+            "Профиль регистрации источников",
+        )
+        prefix = network(profile["network"])
+        check(
+            str(prefix) == profile["network"]
+            and prefix not in used
+            and any(prefix.subnet_of(network(n)) for n in c["source_networks"]),
+            "Сеть регистрации должна быть уникальной и входить в разрешённый диапазон",
+        )
+        used.add(prefix)
     check(
         isinstance(c["sources"], list)
         and c["sources"]
@@ -339,6 +381,10 @@ def wizard(old=None):
     c["fqdn"] = ask("FQDN или IP", c["fqdn"] if old else c["admin_ip"])
     for k in ("admin_networks", "source_networks"):
         c[k] = [s.strip() for s in ask(k + " CIDR через запятую", ",".join(c[k]) if old else "").split(",")]
+    for k in ("syslog", "agents", "port_514"):
+        answer = ask("Автоматическое подключение · " + k + " (да/нет)", "да" if c["onboarding"][k] else "нет")
+        check(answer.lower() in ("да", "нет"), "Ответьте да или нет")
+        c["onboarding"][k] = answer.lower() == "да"
     for k, v in c["ports"].items():
         c["ports"][k] = int(ask("Порт " + k, v))
     if not old:

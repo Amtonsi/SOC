@@ -36,8 +36,8 @@ COLS = {
     "session": "site asset device serial origin started ended status seconds start_id end_id",
     "event": "ts received site zone segment asset source kind title quality priority id",
     "incident": "first_seen last_seen asset rule title status owner priority occurrences id",
-    "asset": "id name site zone segment kind os address agent owner criticality status missing",
-    "state": "ts name asset source subject quality data event_id",
+    "asset": "id name netbios site zone segment kind os address agent owner criticality status missing",
+    "state": "ts name netbios asset source subject quality data event_id",
 }
 LABELS = {
     "started": "Начало",
@@ -67,6 +67,7 @@ LABELS = {
     "owner": "Ответственный",
     "occurrences": "Повторы",
     "name": "Имя",
+    "netbios": "Имя NetBIOS",
     "os": "ОС",
     "address": "IP",
     "agent": "Агент",
@@ -161,7 +162,11 @@ th{background:#17394b;color:white}tr:nth-child(even){background:#f1f7f9}@page{si
             page.append("<p>По выбранным условиям нет данных. Проверьте охват источников.</p>")
             continue
         page.extend(
-            ["<table><thead><tr>", "".join("<th>" + escape(k) + "</th>" for k in cols), "</tr></thead><tbody>"]
+            [
+                "<table><thead><tr>",
+                "".join("<th>" + escape(k) + "</th>" for k in cols),
+                "</tr></thead><tbody>",
+            ]
         )
         for row in rows:
             page.append("<tr>" + "".join("<td>" + escape(pretty(v)) + "</td>" for v in row) + "</tr>")
@@ -391,7 +396,9 @@ def bundle(fmt, table, rows, scope):
     f = scope.f
     title = SECTIONS[f.section][0] + (" · СИНТЕТИЧЕСКИЕ ДАННЫЕ" if f.synthetic else "")
     start, end = scope.args["start"], scope.args["end"]
-    note = "От " + pretty(start) + " до " + pretty(end) + " · " + scope.user.login + " · " + site()["timezone"]
+    note = (
+        "От " + pretty(start) + " до " + pretty(end) + " · " + scope.user.login + " · " + site()["timezone"]
+    )
     note += " · " + " / ".join(
         v for v in [f.site, f.object, f.zone, f.segment, f.asset, f.source, f.rule, f.kind, f.q] if v
     )
@@ -433,7 +440,8 @@ def case_report(fmt, item, user):
     title = "Инцидент " + str(item["id"]) + (" · СИНТЕТИЧЕСКИЕ ДАННЫЕ" if item["synthetic"] else "")
     note = "Сформирован " + pretty(utc()) + " · " + user.login + " · " + site()["timezone"]
     data = [
-        [LABELS[k], TERMS.get(item[k], item[k]) if k == "status" else item[k]] for k in COLS["incident"].split()
+        [LABELS[k], TERMS.get(item[k], item[k]) if k == "status" else item[k]]
+        for k in COLS["incident"].split()
     ]
     data.extend(
         [

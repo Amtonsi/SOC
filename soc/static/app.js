@@ -1,5 +1,6 @@
 import {$,esc,n,icon,button,sections,groups,roles,names,statuses,qualities,priorities,opts,badge,prio,table,empty,item,labels,text,list,code,panel} from './common.js'
 import {render,labelsTime,eventsTable} from './views.js'
+import {arrival,deviceCard,historyPanel,notices,registration} from './devices.js'
 
 let me=null, inventory=[], views=[], page=null, filters={section:'overview'}, loadId=0, timer=null
 let dark=localStorage.getItem('soc-theme')==='dark' || (!localStorage.getItem('soc-theme') && matchMedia('(prefers-color-scheme: dark)').matches)
@@ -14,7 +15,8 @@ const clean=values=>Object.fromEntries(Object.entries(values).filter(([k,v])=>al
 const qs=(values=filters)=>new URLSearchParams(clean(values)).toString()
 const getForm=form=>Object.fromEntries(new FormData(form))
 const clock=()=>`<span class="live">${icon('time',15)}${page?dates(page.asof,'time'):'—'} · ${esc(me.timezone)}</span>`
-const readAsset=id=>inventory.find(x=>x.id===id)?.name||id
+const assetName=a=>a?.netbios&&a.netbios!==a.name?a.netbios+' · '+a.name:a?.name
+const readAsset=id=>assetName(inventory.find(x=>x.id===id))||id
 function notify(message){
  const el=$('#toast')
  clearTimeout(timer)
@@ -73,6 +75,7 @@ function header(){
  $('#header').innerHTML=`${button('menu','','menu','plain menu-button','','Меню')}
    <form id="search" role="search">${icon('search',19)}<input name="q" type="search" placeholder="Поиск по событиям, активам, инцидентам" aria-label="Глобальный поиск" maxlength="150" autocomplete="off"><kbd>/</kbd></form>
    <div class="right">${button('views','Представления','view','plain with-text','','Сохранённые представления')}
+   ${button('device-changes','','bell','plain header-changes','','Изменения устройств')}
    ${button('theme','','moon','plain','','Сменить тему')}
    ${me.native?button('admin','','settings','plain','','Управление'):''}
    ${button('account',me.user.slice(0,2).toUpperCase(),'','avatar','','Профиль')}</div>`
@@ -124,7 +127,7 @@ function drawFilters(){
  const select=(key,label,dict,placeholder)=>`<label class="pick"><span>${label}</span><select name="${key}" data-change="filter" aria-label="${label}">${opts(dict,f[key],placeholder)}</select>${icon('down',15)}</label>`
  const matching=inventory.filter(a=>(!f.site||a.site===f.site)&&(!f.zone||a.zone===f.zone)&&(!f.object||a.object===f.object))
  const segments=Object.fromEntries(matching.map(a=>[a.segment,a.segment]))
- const assets=Object.fromEntries(matching.filter(a=>!f.segment||a.segment===f.segment).map(a=>[a.id,a.name]))
+ const assets=Object.fromEntries(matching.filter(a=>!f.segment||a.segment===f.segment).map(a=>[a.id,assetName(a)]))
  const label=f.start||f.end?'Выбранный период':periods[f.hours||24]||f.hours+' ч'
  const tags=Object.entries(f).filter(([k])=>['object','source','status','priority','rule','quality','clock','q','kind','synthetic'].includes(k))
  $('#titlebar').innerHTML=`<div><div class="crumb">${groups.overview} <span>/</span> ${sections[s][0]}</div><h1>${sections[s][0]}</h1><span id="updated">${clock()}</span></div><div class="row">${button('time',label,'time','tool','',label)}
@@ -149,9 +152,30 @@ async function load(silent=false){
  try{
     const d=await api('/api/dashboard?'+qs())
     if(id!==loadId||!me)return
-    if(silent&&(modal.open||drawer.open||content.contains(document.activeElement)))return
+    const changed=page&&d.device_changes?.latest!==page.device_changes?.latest
+    // A closed dialog restores focus to its opener. Keep keyboard navigation working when a device arrives.
+    const blocked=()=>modal.open||drawer.open||$('#filters').contains(document.activeElement)||
+      (content.contains(document.activeElement)&&!(changed&&document.activeElement.matches('button[data-action]')))
+    if(silent&&blocked())return
+    if(changed){
+      await options()
+      if(id!==loadId||!me||(silent&&blocked()))return
+      drawFilters()
+    }
+    const active=silent&&content.contains(document.activeElement)?document.activeElement:null
+    const scroll=active?.closest('.tablebox')?.scrollLeft
     page=d
+    deviceCount(d.device_changes)
     content.innerHTML=render(d,me)
+    if(active){
+      const next=Array.from(content.querySelectorAll('button[data-action]')).find(el=>
+        el.dataset.action===active.dataset.action&&el.dataset.value===active.dataset.value&&el.className===active.className)
+      if(next){
+        next.focus({preventScroll:true})
+        const box=next.closest('.tablebox')
+        if(box&&scroll!=null)box.scrollLeft=scroll
+      }
+    }
     $('#issue').hidden=true
     $('#updated').innerHTML=clock()
     $('#footer').innerHTML=`<span>SOC · v${esc(me.version)}</span><span>${dates(d.start)} — ${dates(d.end)} · ${esc(me.timezone)}</span>`
@@ -218,18 +242,149 @@ async function globalFind(q){
  const f=resetScope({section:'overview',q,limit:10})
  const d=await api('/api/dashboard?'+qs(f))
  const results=[['Активы',d.assets,'asset'],['Инциденты',d.incidents,'incident'],['События',d.events,'event']]
- const output=results.map(([label,rows,type])=>rows.length?'<h3>'+label+'</h3>'+pickList(rows.map(v=>button(type,(v.name||v.title)+' · '+(v.asset||v.id),'next','plain reverse',v.id))):'').join('')
+ const output=results.map(([label,rows,type])=>rows.length?'<h3>'+label+'</h3>'+pickList(rows.map(v=>button(type,(assetName(v)||v.title)+' · '+(v.asset||v.id),'next','plain reverse',v.id))):'').join('')
  detail('Поиск · '+q,(output||empty())+button('all-search','Открыть полный журнал','list','tool',q))
+}
+let reviewQuery={}, enrollment=null
+function deviceCount(stats){
+ const el=$('[data-action="device-changes"].header-changes')
+ if(!el||!stats)return
+ const summary=$('#device-summary')
+ if(summary&&summary.textContent!==notices(stats))summary.textContent=notices(stats)
+ if(el.dataset.unseen===String(stats.unseen))return
+ el.dataset.unseen=String(stats.unseen)
+ const title='Изменения устройств · '+n(stats.unseen)+' без отметки'
+ el.setAttribute('aria-label',title)
+ el.title=title
+ el.innerHTML=icon('bell',19)+(stats.unseen?'<span>'+esc(stats.unseen>99?'99+':stats.unseen)+'</span>':'')
+}
+async function refreshDevices(){
+ await options()
+ drawFilters()
+ await load()
+}
+async function changesPanel(query={}){
+ const params=new URLSearchParams({...query,limit:15})
+ const data=await api('/api/changes?'+params)
+ reviewQuery=query
+ if(!query.asset)deviceCount(data)
+ detail('Изменения устройств',historyPanel(data,query,me,dates))
+}
+function mediaStatus(){
+ const status=$('#media-status'), platform=$('#arm-file [name="platform"]')?.value
+ const hint=$('#netbios-hint')
+ if(hint)hint.hidden=platform==='linux'
+ if(status)status.textContent=enrollment.media[platform]?
+ 'Установщик и файлы подключения входят в пакет.':
+ 'На сервере нет установщика для выбранной ОС. В архив войдут конфигурация и инструкция для автономного носителя.'
+}
+function updateHostLabel(recent){
+ const id=recent.asset
+ const asset=inventory.find(a=>a.id===id)
+ if(!asset)return
+ asset.netbios=recent.netbios
+ const option=Array.from(document.querySelectorAll('#filters select[name=asset] option')).find(el=>el.value===id)
+ if(option)option.textContent=assetName(asset)
+ const current=page?.assets?.find(a=>a.id===id)
+ if(current)current.netbios=recent.netbios
+ for(const el of document.querySelectorAll('#content .entry[data-action=asset]')){
+   if(el.dataset.value!==id)continue
+   el.querySelector('span').textContent=recent.netbios
+   el.querySelector('small').textContent='NetBIOS · '+(asset.name===recent.netbios?'':asset.name+' · ')+id
+ }
+}
+let pulsePending=false
+async function watchArrival(){
+ if(!me||pulsePending||document.hidden||modal.open)return
+ const viewer=me
+ const target=drawer.open?$('#device-live'):null
+ const note=drawer.open?$('#review-update'):null
+ const card=drawer.open?$('#card-netbios'):null
+ const asset=target?.dataset.asset||note?.dataset.asset||card?.dataset.asset||''
+ pulsePending=true
+ try{
+   const {recent,totals,scope}=await api('/api/changes/pulse?asset='+encodeURIComponent(asset))
+   if(me!==viewer)return
+   deviceCount(totals)
+   if(!drawer.open){
+     if(['assets','ot'].includes(filters.section)&&totals.latest!==page?.device_changes?.latest&&$('#content').getAttribute('aria-busy')!=='true')await load(true)
+     return
+   }
+   if(card?.isConnected&&recent?.asset===card.dataset.asset&&recent.netbios){
+     card.textContent=recent.netbios
+     updateHostLabel(recent)
+     const title=$('#drawer h2')
+     if(title)title.textContent=recent.netbios
+   }
+   if(note?.isConnected&&scope){
+     const changed=Number(note.dataset.latest)!==Number(scope.latest)||Number(note.dataset.unseen)!==scope.unseen
+     note.hidden=!changed
+   }
+   if(target?.isConnected){
+     const current=String(recent?.seq||0)
+     if(target.dataset.seq!==current){
+       target.dataset.seq=current
+       target.innerHTML=arrival(recent,dates)
+     }
+   }
+ }catch{
+   if(me===viewer&&drawer.open&&target?.isConnected){
+     delete target.dataset.seq
+     target.textContent='Пока нет связи с сервером. Проверка повторится автоматически.'
+   }
+ }finally{pulsePending=false}
+}
+setInterval(watchArrival,10000)
+document.addEventListener('visibilitychange',watchArrival)
+async function connectDevice(){
+ enrollment=await api('/api/onboarding')
+ detail('Подключить устройство',registration(enrollment,me,filters,{field,choose}))
+ mediaStatus()
+ watchArrival()
+}
+async function downloadDevice(path,values,filename){
+ const response=await fetch(path,{method:values?'POST':'GET',credentials:'same-origin',cache:'no-store',
+   headers:values?{'Content-Type':'application/json','X-CSRF-Token':me.csrf}:{},
+   body:values?JSON.stringify(values):undefined})
+ if(!response.ok){
+   if(response.status===401)showLogin()
+   throw Error((await response.json().catch(()=>({}))).detail||'Не удалось подготовить файл')
+ }
+ const blob=await response.blob(),sha=response.headers.get('X-SOC-SHA256')
+ if(sha){
+   const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('')
+   if(actual!==sha)throw Error('Контрольная сумма архива не совпала. Сверьте запись о выдаче в журнале.')
+ }
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(blob)
+ a.download=filename||response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]||'SOC.cfg'
+ document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ const id=response.headers.get('X-SOC-Asset')
+ if(!id)return notify('Файл подготовлен')
+ const command=values.platform==='linux'?'sudo bash install.sh':'enroll.cmd'
+ detail('Пакет АРМ подготовлен',`<div class="welcome-device">
+    <span class="device-label">${icon('monitor')} ${esc(a.download)}</span>
+    <p>Станция добавлена в реестр под ID <strong>${esc(id)}</strong>. Подтверждение связи появится после запуска агента.</p>
+    <p>Проверьте контрольную сумму и распакуйте архив в защищённую папку на новой станции. Запустите <code>${command}</code> с правами администратора.</p>
+    ${response.headers.get('X-SOC-Media')==='configuration'?'<p class="device-alert">Добавьте установщик из автономного комплекта по инструкции внутри архива.</p>':''}
+    <div id="device-live" data-asset="${esc(id)}" class="device-live" role="status" aria-live="polite"><small>Ожидается подключение АРМ</small></div>
+    <small>SHA-256 · проверено в браузере</small><code class="device-digest">${esc(sha)}</code></div>
+    <div class="row wrap">${button('asset','Открыть карточку','box','primary',id)}${button('device-changes','Что изменилось','list','tool',id)}</div>`)
+ watchArrival()
+ await refreshDevices()
 }
 async function viewAsset(id){
  const a=await api('/api/assets/'+encodeURIComponent(id))
  const snap=a.state.find(x=>x.subject==='inventory')
  const connection=a.state.find(x=>x.subject==='connection')
  const alarm=a.state.find(x=>x.subject==='metrics')
+ const windows=a.netbios||a.agent&&(/windows/i.test(a.os)||['xp','win7','modern','windows'].includes(a.binding?.platform))
  let body=`<div class="row">${prio(a.criticality,true)}${badge(a.status)}</div><h3>Паспорт узла</h3>`+
-   list({id:a.id,object:a.extra.object||'—',site:me.sites[a.site]?.label||a.site,zone:a.zone,segment:a.segment,vlan:a.extra.vlan,network:a.extra.network||'—',kind:a.kind,os:a.os,address:a.address,owner:a.owner||'Не назначен',agent:a.agent,zabbix:a.zabbix,kaspersky:a.kaspersky})+
+   (windows?`<p class="host-identity">Имя NetBIOS <strong id="card-netbios" role="status" data-asset="${esc(a.id)}">${esc(a.netbios||'Ожидается инвентаризация Windows')}</strong></p>`:'')+
+   list({id:a.id,...(windows?{'Название в SOC':a.name}:{}),object:a.extra.object||'—',site:me.sites[a.site]?.label||a.site,zone:a.zone,segment:a.segment,vlan:a.extra.vlan,network:a.extra.network||'—',kind:a.kind,os:a.os,address:a.address,owner:a.owner||'Не назначен',agent:a.agent,zabbix:a.zabbix,kaspersky:a.kaspersky})+
    `<div class="row wrap">${button('filter-asset','События узла','list','primary',id)}${button('case-asset','Инциденты','alert','tool',id)}${me.native?button('edit-asset','Изменить','settings','tool',id):''}</div>
-   <h3>Ожидаемые потоки</h3>`+table(['Источник','Состояние','Последняя запись','Допуск'],a.streams.map(x=>[esc(names[x.source]),badge(x.status),x.event_id?item('event',x.event_id,dates(x.ts,'normal')):'—',n(x.limit/60)+' мин']),empty('Потоки не заданы','Интервалы задаются в карточке актива.'))+
+   ${deviceCard(a,me)}<h3>Ожидаемые потоки</h3>`+table(['Источник','Состояние','Последняя запись','Допуск'],a.streams.map(x=>[esc(names[x.source]),badge(x.status),x.event_id?item('event',x.event_id,dates(x.ts,'normal')):'—',n(x.limit/60)+' мин']),empty('Потоки не заданы','Интервалы задаются в карточке актива.'))+
    '<h3>Последние поступления</h3>'+table(['Источник','Событие','Приём','Качество'],a.sources.map(x=>[esc(names[x.source]),item('event',x.event_id,dates(x.ts,'normal')),dates(x.received,'normal'),badge(x.quality)]))
  if(connection)body+='<h3>Wazuh Agent</h3>'+list({name:connection.data.name,status:qualities[connection.data.status]||connection.data.status,'Версия':connection.data.version,'Последняя связь':connection.data.lastKeepAlive})
  if(snap){
@@ -238,10 +393,10 @@ async function viewAsset(id){
  }
  if(alarm)body+='<h3>Zabbix</h3>'+zabbixInfo(alarm.data)
  body+=`<div class="row wrap">${['systems','accounts','usb','integrity','protection'].map(k=>button('asset-view',sections[k][0],sections[k][1],'tool',JSON.stringify([id,k]))).join('')}</div>`
- detail(a.name,body)
+ detail(a.netbios||a.name,body)
 }
 function zabbixInfo(d){
- return (d.problems?.length?table(['Проблема','Приоритет'],d.problems.map(r=>[esc(r.description),n(r.priority)])):'')+
+ return (d.stream?'<p>Поток данных · '+esc(d.stream)+'. Физическая доступность оборудования не измерялась.</p>':'')+(d.problems?.length?table(['Проблема','Приоритет'],d.problems.map(r=>[esc(r.description),n(r.priority)])):'')+
     table(['Показатель','Значение','Время'],(d.metrics||[]).map(x=>[esc(x.name),esc(x.lastvalue)+' '+esc(x.units),dates(x.lastclock*1000,'normal')]))
 }
 async function viewEvent(id){
@@ -297,10 +452,10 @@ async function assetEditor(id=''){
  <div class="pair">${field('id','Постоянный ID',a.id,'text','required '+(id?'readonly':''))}${field('name','Имя',a.name,'text','required')}</div>
  <div class="pair">${choose('site','Площадка',Object.fromEntries(Object.entries(me.sites).map(([k,v])=>[k,v.label])),a.site)}${choose('zone','Зона',{IT:'IT',OT:'OT',DMZ:'DMZ'},a.zone)}</div>
  <div class="pair">${field('segment','Сегмент',a.segment,'text','required')}${field('object','Объект',a.extra?.object)}</div>
- <div class="pair">${field('address','IP-адрес',a.address)}${field('network','Сеть',a.extra?.network)}</div>
+ <div class="pair">${field('address','IP-адрес',a.address,'text',a.binding?.family==='syslog'?'readonly':'')}${field('network','Сеть',a.extra?.network)}</div>
  <div class="pair">${field('vlan','VLAN',a.extra?.vlan,'number','min="1" max="4094"')}${choose('criticality','Критичность',{1:'P1',2:'P2',3:'P3',4:'P4'},a.criticality||3)}</div>
  <div class="pair">${field('kind','Тип',a.kind||'АРМ')}${field('os','ОС',a.os)}</div>
- <div class="pair">${field('agent','ID агента Wazuh',a.agent)}${field('zabbix','ID Zabbix',a.zabbix)}</div>
+ <div class="pair">${field('agent','ID агента Wazuh',a.agent,'text',a.binding?'readonly':'')}${field('zabbix','ID Zabbix',a.zabbix,'text',a.binding&&a.zabbix?'readonly':'')}</div>
  ${field('kaspersky','Устройство Kaspersky',a.kaspersky)}${field('owner','Ответственный',a.owner)}
  <label>Интервалы потоков в секундах · JSON<textarea name="expected" rows="2" placeholder='{"windows":3600}'>${esc(JSON.stringify(a.expected||{}))}</textarea></label>
  <label class="checkbox"><input type="checkbox" name="enabled" ${a.enabled===false?'':'checked'}>Активен</label>${submit('Сохранить')}</form>`)
@@ -320,7 +475,7 @@ function userEditor(u={}){
 function feedEditor(){
  popup('Доступ источника',`<form id="edit-feed">${field('label','Уникальная метка','','text','required pattern="[A-Za-z0-9_\\\\-]{2,64}"')}
  ${choose('source','Источник',Object.fromEntries(me.sources.map(k=>[k,names[k]])))}
- ${choose('asset','Актив',Object.fromEntries(inventory.map(a=>[a.id,a.name])))}
+ ${choose('asset','Актив',Object.fromEntries(inventory.map(a=>[a.id,assetName(a)])))}
  ${field('days','Действует, дней',30,'number','min="1" max="365" required')}
  <label class="checkbox"><input type="checkbox" name="synthetic" checked>Синтетические записи</label>
  ${submit('Выпустить ключ')}</form>`)
@@ -398,6 +553,36 @@ async function act(el){
  case 'new-feed':return feedEditor()
  case 'revoke':return popup('Отзыв доступа','<p>Прекратить приём по ключу «'+esc(v)+'»?</p>'+button('confirm-revoke','Отозвать','','primary',v))
  case 'confirm-revoke':await api('/api/admin/feeds/'+encodeURIComponent(v),'DELETE');modal.close();return adminPanel()
+ case 'connect-device':return connectDevice()
+ case 'copy-host':await navigator.clipboard.writeText(v);el.setAttribute('aria-label','Адрес скопирован');el.title='Адрес скопирован';el.innerHTML=icon('file')+'<span>Скопировано</span>';return
+ case 'device-changes':return changesPanel(v?{asset:v}:{})
+ case 'review-refresh':return changesPanel(reviewQuery)
+ case 'review-first':{const top={...reviewQuery};delete top.before;return changesPanel(top)}
+ case 'review-filter':return changesPanel({...(reviewQuery.asset?{asset:reviewQuery.asset}:{}),unseen:!reviewQuery.unseen})
+ case 'review-next':return changesPanel({...reviewQuery,before:v})
+ case 'device-seen':{
+   const stats=await api('/api/changes/'+encodeURIComponent(v)+'/seen','POST')
+   deviceCount(stats)
+   const at=drawer.scrollTop
+   await changesPanel(reviewQuery)
+   drawer.scrollTop=at
+   return refreshDevices()
+ }
+ case 'device-export':return downloadDevice('/api/onboarding/configuration',null,'SOC-devices.json')
+ case 'device-config':return downloadDevice('/api/devices/'+encodeURIComponent(v)+'/configuration',null,'SOC-'+v.replace(/[^a-zA-Z0-9.-]/g,'_')+'.json')
+ case 'toggle-device':{
+   const [id,enabled]=JSON.parse(v)
+   return popup(enabled?'Возобновить приём':'Отключить приём',
+     '<p>Устройство '+esc(readAsset(id))+'. Изменится только приём данных в SOC. Архив сохранится. Настройки устройства и агента Wazuh останутся прежними.</p>'+
+     button('confirm-toggle',enabled?'Возобновить приём':'Отключить приём','pulse','primary',v))
+ }
+ case 'confirm-toggle':{
+   const [id,enabled]=JSON.parse(v)
+   await api('/api/devices/'+encodeURIComponent(id)+'/enabled','POST',{enabled})
+   modal.close()
+   await refreshDevices()
+   return viewAsset(id)
+ }
  case 'add-asset':return assetEditor()
  case 'edit-asset':return assetEditor(v)
  }
@@ -448,6 +633,14 @@ async function submitForm(form){
    if(values.new!==values.repeat)throw Error('Пароли не совпадают')
    await api('/api/password','POST',{current:values.current,new:values.new})
    showLogin();return notify('Пароль изменён. Войдите заново.')
+ case 'network-file':
+   if(values.model!=='asa')delete values.interface
+   values.initial=values.model!=='generic'&&!!values.initial
+   return downloadDevice('/api/onboarding/network',values)
+ case 'arm-file':
+   if(!values.name?.trim())delete values.name
+   if(!values.address)delete values.address
+   return downloadDevice('/api/onboarding/package',values)
  case 'edit-asset':{
    let expected
    try{expected=JSON.parse(values.expected)}catch{throw Error('Укажите корректный JSON с интервалами')}
@@ -479,6 +672,20 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('change',e=>{
  const el=e.target
+ if(el.form?.id==='network-file'&&el.name==='model'){
+    const box=$('#out-interface')
+    $('#initial-trap').hidden=el.value==='generic'
+    box.hidden=el.value!=='asa'
+    box.querySelector('input').disabled=box.hidden
+ }
+ if(el.form?.id==='arm-file'){
+   if(el.name==='platform')mediaStatus()
+   if(el.name==='site'){
+     const p=enrollment.policy.profiles.find(p=>p.site===el.value&&!p.synthetic)
+     el.form.elements.zone.value=p?.zone||'IT'
+     el.form.elements.segment.value=p?.segment||'АРМ'
+   }
+ }
  if(el.dataset.change==='filter'){
    let next={[el.name]:el.value}
    if(['site','zone'].includes(el.name)){

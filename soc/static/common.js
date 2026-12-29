@@ -11,10 +11,10 @@ export const sections = {
 }
 export const groups = {overview:'Мониторинг',systems:'Источники',health:'Управление'}
 export const roles = {admin:'Администратор',analyst:'Аналитик SOC',ot:'Специалист АСУ ТП',auditor:'Аудитор',operator:'Оператор'}
-export const names = {agent:'Агенты Wazuh',windows:'Windows',linux:'Linux',usb:'СНИ и USB',password:'Аудит паролей',policy:'Парольная политика',cisco:'Cisco',kaspersky:'Kaspersky',json:'Прочие события',soc:'Контур SIEM',integrity:'Целостность',ot:'Датчики АСУ ТП',zabbix:'Zabbix'}
+export const names = {agent:'Агенты Wazuh',windows:'Windows',linux:'Linux',usb:'СНИ и USB',password:'Аудит паролей',policy:'Парольная политика',cisco:'Cisco',syslog:'Syslog',kaspersky:'Kaspersky',json:'Прочие события',soc:'Контур SIEM',integrity:'Целостность',ot:'Датчики АСУ ТП',zabbix:'Zabbix'}
 export const statuses = {new:'Новый',investigating:'В работе',waiting:'Ожидание',contained:'Локализован',closed:'Закрыт',false_positive:'Ложное срабатывание'}
 export const qualities = {current:'Актуально',ok:'Получено',receipt_time:'Время приёма',unknown:'Нет оценки',gap:'Пропуск',stale:'Устарело',disabled:'Отключён',partial:'Неполные',future:'Из будущего',delayed:'Задержка',missing:'Нет данных',active:'На связи',disconnected:'Нет связи',pending:'Ожидание',never_connected:'Нет подключения',green:'В норме',yellow:'Есть замечания',red:'Недоступно',absent:'Нет источника'}
-export const labels = {source:'Источник',title:'Описание',subject:'Объект',site:'Площадка',segment:'Сегмент',asset:'Актив',name:'Имя',zone:'Зона',status:'Статус',owner:'Ответственный',criticality:'Критичность',kind:'Тип',os:'ОС',address:'IP-адрес',agent:'ID агента',zabbix:'Zabbix · ID',kaspersky:'Идентификатор САЗ',action:'Действие',model:'Модель',volume:'Том',serial:'Серийный номер',quality:'Состояние данных',src:'Источник трафика',dst:'Назначение',port:'Порт',dport:'Порт назначения',sport:'Порт источника',code:'Код',priority:'Приоритет',rule:'Правило',created:'Создано',updated:'Изменено',first_seen:'Начало',last_seen:'Последнее событие',occurrences:'Срабатывания',ts:'Время события',received:'Время приёма',indexed:'Индексирование',digest:'SHA-256',sender:'Отправитель',transport:'Канал',role:'Роль',id:'ID',comment:'Комментарий',event:'Событие',evidence:'Свидетельств',policy:'Версия правил',user:'Пользователь',severity:'Уровень',protocol:'Протокол',device_id:'Идентификатор устройства',observed_by:'Наблюдатель',device:'Устройство',acl:'Список доступа',message:'Сообщение',threat:'Угроза',protection:'Защита',product:'Продукт',claim:'Интерпретация',enabled:'Включена',locked:'Блокировка',never_expires:'Бессрочный',age_seconds:'Возраст, с',age_days:'Возраст, дней',username:'Учётная запись',record:'Запись журнала',provider:'Поставщик',channel:'Журнал',event_id:'Событие',path:'Путь',approved:'Согласовано',change:'Изменение',approver:'Согласовавший',operator:'Исполнитель',object:'Объект',network:'Сеть',vlan:'VLAN',detail:'Описание',changes:'Изменения'}
+export const labels = {source:'Источник',title:'Описание',subject:'Объект',site:'Площадка',segment:'Сегмент',asset:'Актив',name:'Имя',netbios:'Имя NetBIOS',zone:'Зона',status:'Статус',owner:'Ответственный',criticality:'Критичность',kind:'Тип',os:'ОС',address:'IP-адрес',agent:'ID агента',zabbix:'Zabbix · ID',kaspersky:'Идентификатор САЗ',action:'Действие',model:'Модель',volume:'Том',serial:'Серийный номер',quality:'Состояние данных',src:'Источник трафика',dst:'Назначение',port:'Порт',dport:'Порт назначения',sport:'Порт источника',code:'Код',priority:'Приоритет',rule:'Правило',created:'Создано',updated:'Изменено',first_seen:'Начало',last_seen:'Последнее событие',occurrences:'Срабатывания',ts:'Время события',received:'Время приёма',indexed:'Индексирование',digest:'SHA-256',sender:'Отправитель',transport:'Канал',role:'Роль',id:'ID',comment:'Комментарий',event:'Событие',evidence:'Свидетельств',policy:'Версия правил',user:'Пользователь',severity:'Уровень',protocol:'Протокол',device_id:'Идентификатор устройства',observed_by:'Наблюдатель',device:'Устройство',acl:'Список доступа',message:'Сообщение',threat:'Угроза',protection:'Защита',product:'Продукт',claim:'Интерпретация',enabled:'Включена',locked:'Блокировка',never_expires:'Бессрочный',age_seconds:'Возраст, с',age_days:'Возраст, дней',username:'Учётная запись',record:'Запись журнала',provider:'Поставщик',channel:'Журнал',event_id:'Событие',path:'Путь',approved:'Согласовано',change:'Изменение',approver:'Согласовавший',operator:'Исполнитель',object:'Объект',network:'Сеть',vlan:'VLAN',detail:'Описание',changes:'Изменения'}
 const icons={
  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  factory:'M3 21V10l6 3V9l6 4V4h4l2 17H3ZM7 17h1m3 0h1m3 0h1',
@@ -43,6 +43,7 @@ const icons={
  logout:'M11 3H4v18h7m-2-9h12m-4-4 4 4-4 4',
  bars:'M5 20v-7m7 7V4m7 16V9',
  list:'M3 5h2m3 0h13M3 12h2m3 0h13M3 19h2m3 0h13',
+ bell:'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
  key:'M12 9a5 5 0 1 0-3 4.6L12 17h3v3h5v-4l-8-7Z',
  lock:'M5 10h14v11H5zm3 0V7a4 4 0 0 1 8 0v3m-4 4v3',
 }
@@ -51,7 +52,7 @@ export const button=(action,label,ic='',cls='',value='',title='')=>'<button type
 export const opts=(dict,current,placeholder)=> (placeholder!=null?'<option value="">'+esc(placeholder)+'</option>':'')+Object.entries(dict).map(([k,v])=>'<option value="'+esc(k)+'" '+(String(current)===k?'selected':'')+'>'+esc(v)+'</option>').join('')
 export function tone(state){
  if(['ok','current','active','closed','green'].includes(state))return 'good'
- if(['gap','stale','partial','yellow','waiting','delayed','new','future'].includes(state))return 'warn'
+ if(['gap','stale','partial','yellow','waiting','pending','never_connected','delayed','new','future'].includes(state))return 'warn'
  if(['red','disconnected'].includes(state))return 'bad'
  if(['investigating','contained'].includes(state))return 'blue'
  return 'dim'

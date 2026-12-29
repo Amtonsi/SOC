@@ -193,6 +193,8 @@ services:
   soc:
     <<: *soc
     volumes:
+      - ${SOC_HOME}/secrets/registrar:/run/keys/registrar:ro,z
+      - ${SOC_HOME}/agent-media:/agent-media:ro,z
       - ${SOC_HOME}/config:/config:ro,z
       - ${SOC_HOME}/secrets/soc:/run/keys/soc:ro,z
       - ${SOC_HOME}/certs/ca.pem:/ca.pem:ro,z

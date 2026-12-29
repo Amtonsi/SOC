@@ -126,7 +126,7 @@ def backup(out, prior, auto=False):
     digest = sha(dest)
     save(dest.with_suffix(".gz.sha256"), digest + "  " + dest.name + "\n")
     if auto:
-        readiness(c, 360, started)
+        readiness(c, 360, started, worker_version=prior["version"])
     else:
         health(c, 360, started)
     record = dict(

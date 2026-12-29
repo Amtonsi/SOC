@@ -1,4 +1,4 @@
-"""Seal a verified 0.1.5 cold backup for the current Windows account.
+"""Seal a verified SOC cold backup for the current Windows account.
 
 Only a random AES key passes through DPAPI. Both digests come from the operator's
 trusted record on read. There is intentionally no cleartext file export command.
@@ -50,7 +50,7 @@ def inspect_snapshot(data, expected):
             with arc.extractfile(m) as fp:
                 info = json.load(fp)
         if (
-            info["version"] != "0.1.5"
+            info["version"] not in ("0.1.5", "0.1.6")
             or info["format"] != 1
             or info["home"] != "/etc/soc"
             or info["data"] != "/var/lib/soc"
@@ -58,7 +58,7 @@ def inspect_snapshot(data, expected):
             or info["size"] <= 0
             or not dt.datetime.fromisoformat(info["created"]).tzinfo
         ):
-            raise ValueError("Not a supported 0.1.5 snapshot")
+            raise ValueError("Not a supported SOC snapshot")
         return {key: info[key] for key in ("version", "created", "size")}
     except (
         tarfile.TarError,
@@ -238,7 +238,10 @@ def channel(client, name, commands):
 umask 077
 test "$(hostname)" = {shlex.quote(name)}
 test "$(id -u)" = 0
-test "$(cat /opt/soc/VERSION)" = 0.1.5
+case "$(cat /opt/soc/VERSION)" in
+    0.1.5|0.1.6) ;;
+    *) exit 2 ;;
+esac
 test "$(getenforce)" = Enforcing
 test -z "$(ip -4 route show default; ip -6 route show default)"
 """
@@ -295,8 +298,9 @@ def transfer(ch, data, expected):
 
 def stage(client, hostname, data, expected):
     """Do not run restore. Only send to a fresh CentOS recovery host, in tmpfs."""
-    inspect_snapshot(data, expected)
+    version = inspect_snapshot(data, expected)["version"]
     commands = f"""
+test "$(cat /opt/soc/VERSION)" = {version}
 test ! -e /etc/soc
 test ! -e /var/lib/soc
 test -z "$(docker ps -aq)"
@@ -322,7 +326,7 @@ def main():
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="Encrypted 0.1.5 cold copy for a Windows QA operator"
+        description="Encrypted 0.1.5 or 0.1.6 cold copy for a Windows QA operator"
     )
     actions = parser.add_subparsers(dest="action", required=True)
     for action in ("fetch", "check", "stage"):

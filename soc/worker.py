@@ -12,8 +12,9 @@ from pathlib import Path
 
 import httpx
 
-from . import indexer, wazuh, zabbix
+from . import agent_ip, indexer, netbios, wazuh, zabbix
 from .db import canonical, connect, mark, previous, sha
+from .devices import linked_monitor
 from .ingest import ingest, silence
 from .settings import CA, STATUS, clean_error, report, site, utc
 
@@ -32,7 +33,7 @@ def metrics():
         seen = 0
         for sample in zabbix.samples():
             seen += 1
-            aid = ids.get(sample["hostid"])
+            aid = ids.get(sample["hostid"]) or linked_monitor(db, sample)
             if aid:
                 matched += 1
                 sample["ts"] = utc().isoformat()
@@ -50,7 +51,8 @@ def current_vulnerabilities():
             "_source": ["agent.id", "vulnerability", "package.name", "package.version"],
         }
         response = client.post(
-            "/wazuh-states-vulnerabilities-*/_search?allow_no_indices=true&ignore_unavailable=true", json=query
+            "/wazuh-states-vulnerabilities-*/_search?allow_no_indices=true&ignore_unavailable=true",
+            json=query,
         )
         doc = indexer.expect(response)
         if not doc["_shards"]["total"]:
@@ -137,6 +139,9 @@ def supervise():
     with connect() as db:
         silence(db)
         db.commit()
+        if "zabbix" in site()["sources"]:
+            zabbix.export_streams(db, STATUS)
+            db.commit()
         backlog = db.execute("""SELECT count(*) AS pending,coalesce(round(extract(epoch FROM now()-min(received))),0)::bigint AS age
                                 FROM event WHERE indexed IS NULL""").fetchone()
         stats = db.execute("""SELECT count(*) AS events_60s,round(avg(extract(epoch FROM indexed-received))::numeric,3)::float AS mean_lag_s
@@ -190,12 +195,16 @@ def periodic(name, task, seconds, drain=False):
 def main():
     signal.signal(signal.SIGTERM, lambda *args: stop.set())
     signal.signal(signal.SIGINT, lambda *args: stop.set())
+    names = {}
+    addresses = {}
     activities = [
         ("archives", wazuh.archives, 1, True),
         ("publication", indexer.publish, 1, True),
         ("registry", indexer.states, 45),
         ("indexer", indexer.health, 25),
         ("agents", wazuh.agents, 60),
+        ("netbios", lambda: netbios.poll(names), 3),
+        ("agent_ip", lambda: agent_ip.poll(addresses), 10),
         ("inventory", lambda: wazuh.agents(True), 3600),
         ("watchdog", supervise, 20),
         ("retention", indexer.retention, 21600),

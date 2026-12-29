@@ -7,7 +7,7 @@ from datetime import timedelta
 from uuid import uuid4
 
 from .adapters import Invalid, parse
-from .db import Jsonb, canonical, count, sha
+from .db import Jsonb, canonical, count, sha, stream_subject
 from .rules import correlate
 from .settings import site, utc
 
@@ -55,7 +55,7 @@ def reject_digest(db, source, reason, digest, asset=None):
     return {"status": "rejected", "reason": reason}
 
 
-def mapping(db, aid, e):
+def mapping(db, aid, e, *, attribute_flow=True):
     asset = db.execute("SELECT * FROM asset WHERE id=%s AND enabled", (aid,)).fetchone()
     if not asset:
         raise Invalid("Неучтённый или отключённый актив")
@@ -72,10 +72,12 @@ def mapping(db, aid, e):
                 e.quality = "partial"
         elif not asset["kaspersky"]:
             e.quality = "partial"
-    if e.source == "cisco" and e.data.get("src"):
+    if attribute_flow and e.source == "cisco" and e.data.get("src"):
         # Use the initiator in the message, scoped to a single registered address, never the relay IP.
         options = db.execute(
-            "SELECT * FROM asset WHERE enabled AND site=%s AND address=%s::inet", (asset["site"], e.data["src"])
+            """SELECT * FROM asset WHERE enabled AND site=%s AND address=%s::inet
+            AND id NOT IN (SELECT asset FROM device_binding WHERE family='syslog')""",
+            (asset["site"], e.data["src"]),
         ).fetchall()
         if len(options) == 1:
             e.data["observed_by"] = aid
@@ -244,6 +246,7 @@ def ingest(
     uid=None,
     original=None,
     correction=0,
+    attribute_flow=True,
 ):
     when = received or utc()
     if source not in site()["sources"] and source not in ("agent", "soc"):
@@ -282,16 +285,24 @@ def ingest(
             event.data["device_timestamp"] = event.at.isoformat()
             event.data["clock_correction_seconds"] = correction
             event.at += timedelta(seconds=correction)
-        bound = mapping(db, asset, event)
+        bound = mapping(db, asset, event, attribute_flow=attribute_flow)
         if event.at > when + timedelta(seconds=site()["clock_skew"]):
             event.quality = "future"
         if (when - event.at).total_seconds() > site()["max_lag"] and event.quality == "ok":
             event.quality = "delayed"
+        raw_digest = sha(encoded)
+        legacy_archive = None
         # An archive replay can assign a fresh manager ID to the same collector row.
         if event.kind.startswith("password.") or (
             event.kind.startswith("usb.") and event.data.get("observed_at")
         ):
             uid = sha(canonical(event.data))
+        elif transport == "wazuh" and original is not None:
+            # Manager IDs can repeat even at the same timestamp. Include the canonical row
+            # so a logind message cannot mask a distinct SSH event from this batch.
+            if uid:
+                legacy_archive = sha(canonical([asset, source, str(uid), synthetic]))
+            uid = "wazuh:" + raw_digest
         elif not uid:
             uid = event.uid or sha(canonical([raw, event.at.isoformat()]))
         dedup = sha(canonical([asset, source, str(uid), synthetic]))
@@ -313,6 +324,18 @@ def ingest(
         )
     # Order concurrent workers for a device. Rollback leaves no partial state or evidence.
     db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (bound["id"],))
+    # A replay after an upgrade can still match the pre-0.1.6 index. Require
+    # matching evidence there too. Another row with that ID must still be admitted.
+    if (
+        legacy_archive
+        and db.execute(
+            """SELECT 1 FROM event e JOIN raw_event r ON r.event_id=e.id
+           WHERE e.fingerprint=%s AND r.transport='wazuh' AND r.digest=%s""",
+            (legacy_archive, raw_digest),
+        ).fetchone()
+    ):
+        count(db, "duplicates")
+        return {"status": "duplicate"}
     rid = uuid4()
     e = db.execute(
         """INSERT INTO event(id,fingerprint,ts,received,site,zone,segment,asset,source,kind,subject,title,priority,quality,data,synthetic)
@@ -341,7 +364,7 @@ def ingest(
         return {"status": "duplicate"}
     db.execute(
         "INSERT INTO raw_event VALUES(%s,%s,%s,%s,%s,%s)",
-        (rid, transport, sender, when, Jsonb(original if original is not None else raw), sha(encoded)),
+        (rid, transport, sender, when, Jsonb(original if original is not None else raw), raw_digest),
     )
     project(db, e)
     correlate(db, e)
@@ -350,11 +373,13 @@ def ingest(
 
 def silence(db, now=None):
     now = now or utc()
-    for a in db.execute("SELECT id,created,expected FROM asset WHERE enabled").fetchall():
+    for a in db.execute(
+        "SELECT id,created,expected FROM asset WHERE enabled AND id NOT IN (SELECT asset FROM device_binding WHERE synthetic)"
+    ).fetchall():
         for source, limit in a["expected"].items():
             last = db.execute(
                 """SELECT ts,received,quality FROM state WHERE asset=%s AND source=%s AND subject=%s AND NOT synthetic""",
-                (a["id"], source, "snapshot" if source == "password" else "last"),
+                (a["id"], source, stream_subject(source)),
             ).fetchone()
             base = last["ts"] if last else a["created"]
             late = (now - base).total_seconds() > limit

@@ -1,0 +1,25 @@
+<ossec_config>
+  <client>
+    <server><address>@SERVER@</address><port>@PORT@</port><protocol>tcp</protocol></server>
+    <notify_time>30</notify_time><time-reconnect>60</time-reconnect>
+    <enrollment><enabled>no</enabled></enrollment>
+  </client>
+  <client_buffer><disabled>no</disabled><queue_size>5000</queue_size><events_per_second>100</events_per_second></client_buffer>
+  <localfile><location>journald</location><log_format>journald</log_format>
+    <filter field="_SYSTEMD_UNIT">^(sshd|systemd-logind|auditd|crond|firewalld|soc-relay)\.service$</filter>
+  </localfile>
+  <!-- Read auth and authpriv directly from the same journal, never a second rsyslog copy. -->
+  <localfile><location>journald</location><log_format>journald</log_format>
+    <filter field="SYSLOG_FACILITY">^(4|10)$</filter>
+  </localfile>
+  <syscheck>
+    <disabled>no</disabled><frequency>43200</frequency><scan_on_start>yes</scan_on_start>
+    <directories check_all="yes" realtime="yes">/etc/soc-monitored,/etc/ssh/sshd_config.d,/etc/systemd/system</directories>
+    <directories check_all="yes">/etc/passwd,/etc/group,/etc/ssh/sshd_config,/etc/sudoers</directories>
+  </syscheck>
+  <wodle name="syscollector"><disabled>no</disabled><interval>1h</interval><scan_on_start>yes</scan_on_start>
+    <hardware>yes</hardware><os>yes</os><network>yes</network><packages>yes</packages>
+    <ports all="no">no</ports><processes>no</processes>
+  </wodle>
+  <active-response><disabled>yes</disabled></active-response>
+</ossec_config>

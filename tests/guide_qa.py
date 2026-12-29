@@ -35,9 +35,9 @@ def inspect(browser, doc, output):
     }""")
     check(not meta["missing"] and not meta["duplicates"], "Broken anchors " + str(meta)[:200])
     check(
-        meta["chapters"] == 17
+        meta["chapters"] == 18
         and meta["files"] > 120
-        and meta["profiles"] == 13
+        and meta["profiles"] == 14
         and meta["diagrams"] == 3
         and meta["bytesOK"],
         "Structure " + str(meta),
@@ -63,6 +63,10 @@ def inspect(browser, doc, output):
     tab.click("nav a[href='#model']")
     tab.wait_for_url("**#model")
     tab.locator("#model figure").screenshot(path=output / "guide-model.png")
+    tab.click("nav a[href='#onboarding']")
+    tab.wait_for_url("**#onboarding")
+    for token in ["UDP", "client.keys", "Первая связь", "/binding/peer","SOC.Stream."]:
+        check(token in tab.locator("#onboarding").inner_text(), "Missing device guidance " + token)
     tab.click("nav a[href='#shift']")
     tab.locator("#shift figure").nth(0).screenshot(path=output / "guide-lifecycle.png")
     tab.locator("#shift figure").nth(1).screenshot(path=output / "guide-usb.png")

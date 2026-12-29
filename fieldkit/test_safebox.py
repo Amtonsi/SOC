@@ -20,14 +20,14 @@ from fieldkit.safebox import (
 )
 
 
-def example():
+def example(version="0.1.5"):
     stream = io.BytesIO()
     with tarfile.open(fileobj=stream, mode="w:gz") as archive:
         desc = {
             "format": 1,
             "home": "/etc/soc",
             "data": "/var/lib/soc",
-            "version": "0.1.5",
+            "version": version,
             "created": "2026-12-01T10:30:00+00:00",
             "size": 1412,
         }
@@ -51,6 +51,29 @@ class Box(unittest.TestCase):
         for bad in ("../" + name, name + "\n", "", name + ".part", "/tmp/" + name):
             with self.assertRaises(ValueError):
                 valid_name(bad)
+
+    def test_cold_copy_includes_new_release_and_rejects_unknown_versions(self):
+        for version in ("0.1.5", "0.1.6"):
+            blob = example(version)
+            self.assertEqual(inspect_snapshot(blob, digest(blob))["version"], version)
+        for version in ("0.1.7", "0.1.6-extra", "1.6", None):
+            with self.assertRaises(ValueError):
+                blob = example(version)
+                inspect_snapshot(blob, digest(blob))
+
+    def test_staging_checks_target_version_before_sending_any_data(self):
+        from unittest.mock import patch
+
+        from fieldkit.safebox import stage
+
+        blob = example("0.1.6")
+        with (
+            patch("fieldkit.safebox.channel") as gate,
+            patch("fieldkit.safebox.transfer") as push,
+        ):
+            stage(None, "soc-dr", blob, digest(blob))
+        self.assertIn('test "$(cat /opt/soc/VERSION)" = 0.1.6', gate.call_args.args[2])
+        push.assert_called_once()
 
     def test_source_digest_and_archive_format_are_checked(self):
         data = example()

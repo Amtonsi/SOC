@@ -70,9 +70,9 @@ class Correlation(Portal):
         self.assertEqual(self.dashboard(asset=gateway, source="cisco")["events"][0]["id"], r["id"])
 
     def test_denials_are_grouped_per_observer_and_ignore_duplicate_and_out_of_window(self):
-        host = self.asset("client", address="192.0.2.71")
+        host = self.asset("client", address="192.0.2.211")
         line = (
-            '%ASA-4-106023: Deny tcp src inside:192.0.2.71/54 dst outside:192.0.2.82/443 by access-group "IN"'
+            '%ASA-4-106023: Deny tcp src inside:192.0.2.211/54 dst outside:192.0.2.82/443 by access-group "IN"'
         )
 
         def record(i):

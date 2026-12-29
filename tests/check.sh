@@ -11,8 +11,15 @@ name="soc-check-${box##*.}"
 name="${name,,}"
 dbid=''
 directory_id=''
+zagent_id=''
+zserver_id=''
+zweb_id=''
+manager_id=''
 net=''
 cleanup() {
+  for cid in "$manager_id" "$zweb_id" "$zagent_id" "$zserver_id"; do
+    if [[ -n "$cid" ]]; then docker stop -t 15 "$cid" >/dev/null || true; fi
+  done
   if [[ -n "$directory_id" ]]; then docker stop -t 10 "$directory_id" >/dev/null || true; fi
   if [[ -n "$dbid" ]]; then docker stop -t 12 "$dbid" >/dev/null || true; fi
   if [[ -n "$net" ]]; then docker network rm "$net" >/dev/null || true; fi
@@ -45,8 +52,12 @@ openssl req -nodes -x509 -newkey rsa:2048 -days 1 -subj /CN=127.0.0.1 \
   -addext subjectAltName=IP:127.0.0.1 -keyout "$box/keys/qa.key" -out "$box/keys/qa.crt" 2>/dev/null
 chmod 444 "$box"/{keys,config}/*
 net=$(docker network create --internal "$name")
+pg_limits=(--tmpfs /var/lib/postgresql/data:size=256m --memory 384m)
+if [[ " $* " == *' tests.monitor.qa '* ]]; then
+  pg_limits=(--tmpfs /var/lib/postgresql/data:size=640m --memory 960m)
+fi
 dbid=$(docker run --pull=never --rm -d --name "$name-db" --network "$name" --network-alias test-pg \
-  --tmpfs /var/lib/postgresql/data:size=256m --memory 384m -e POSTGRES_DB=soc_test -e POSTGRES_USER=qa \
+  "${pg_limits[@]}" -e POSTGRES_DB=soc_test -e POSTGRES_USER=qa \
   -v "$box/keys/pg:/pg.secret:ro,z" -e POSTGRES_PASSWORD_FILE=/pg.secret postgres:16.16-alpine -c shared_buffers=32MB)
 for i in {1..40}; do
   if docker exec "$dbid" pg_isready -h 127.0.0.1 -U qa -d soc_test >/dev/null; then break; fi
@@ -55,6 +66,15 @@ done
 docker exec "$dbid" pg_isready -h 127.0.0.1 -U qa -d soc_test
 binds=()
 if [[ " $* " == *' tests.directory.qa '* ]]; then source tests/directory/launch.sh; fi
+if [[ " $* " == *' tests.monitor.qa '* ]]; then source tests/monitor/launch.sh; fi
+if [[ " $* " == *' tests.manager.qa '* ]]; then source tests/manager/launch.sh; fi
+# The Linux readiness check runs separately on a workstation. Expose only the three files for its isolated test.
+if [[ " $* " == *' fieldkit.test_agent_ready '* ]]; then
+  for file in __init__.py agent_ready.py test_agent_ready.py; do
+    test -f "$PWD/fieldkit/$file"
+    binds+=(-v "$PWD/fieldkit/$file:/app/fieldkit/$file:ro,z")
+  done
+fi
 for part in adapters soc tests tools ops agents config dashboards decoders rules manifests VERSION compose.yaml Dockerfile requirements.lock; do
   binds+=(-v "$PWD/$part:/app/$part:ro,z")
 done

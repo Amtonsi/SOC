@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
+from . import device_api
 from .auth import Input, administrator, failure, responder, router, session, transaction
 from .db import Asset, Jsonb, audit, canonical, put_asset, sha
 from .indexer import coverage
@@ -24,6 +25,7 @@ from .settings import BASE, STATUS, json_file, site, stamp, utc
 STATIC = BASE / "static"
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
 app.include_router(router)
+app.include_router(device_api.router)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 F = Annotated[Filters, Query()]
 
@@ -78,7 +80,7 @@ def ready(db=transaction):
 def options(user=Depends(session), db=transaction):
     scope = Scope(user, Filters())
     assets = db.execute(
-        "SELECT id,site,zone,segment,name,coalesce(extra->>'object','') AS object FROM asset WHERE "
+        "SELECT id,site,zone,segment,name,(SELECT netbios FROM asset_netbios n WHERE n.asset=asset.id) AS netbios,coalesce(extra->>'object','') AS object FROM asset WHERE "
         + scope.where("asset")
         + " ORDER BY name,id LIMIT 5000",
         scope.args,
@@ -86,7 +88,8 @@ def options(user=Depends(session), db=transaction):
     return {
         "assets": assets,
         "views": db.execute(
-            "SELECT name,settings FROM saved_view WHERE login=%s ORDER BY name", (user.login,)
+            "SELECT name,settings FROM saved_view WHERE login=%s ORDER BY name",
+            (user.login,),
         ).fetchall(),
         "sections": {k: v[0] for k, v in SECTIONS.items()},
     }
@@ -102,6 +105,7 @@ def dashboard(f: F, user=Depends(session), db=transaction):
         assets=scope.fetch(db, "asset"),
         states=scope.states(db),
         filters=f.model_dump(),
+        device_changes=device_api.summary(db, user),
     )
     if f.section == "usb":
         data["sessions"] = scope.sessions(db)
@@ -121,16 +125,18 @@ def event(eid: UUID, user=Depends(session), db=transaction):
 @app.get("/api/assets/{aid}")
 def asset(aid: str, user=Depends(session), db=transaction):
     row = bound_asset(db, user, aid)
-    coverage(db, [row])
+    row["binding"] = device_api.binding(db, aid)
+    synthetic = bool(row["binding"] and row["binding"]["synthetic"])
+    coverage(db, [row], synthetic)
     row["state"] = db.execute(
         """SELECT source,subject,ts,quality,event_id,data FROM state
-        WHERE asset=%s AND NOT synthetic AND subject NOT IN ('last','snapshot') ORDER BY ts DESC LIMIT 100""",
-        (aid,),
+        WHERE asset=%s AND synthetic=%s AND subject NOT IN ('last','snapshot') ORDER BY ts DESC LIMIT 100""",
+        (aid, synthetic),
     ).fetchall()
     row["sources"] = db.execute(
         """SELECT source,ts,received,quality,event_id FROM state WHERE asset=%s
-                    AND subject='last' AND NOT synthetic ORDER BY ts DESC""",
-        (aid,),
+                    AND subject='last' AND synthetic=%s ORDER BY ts DESC""",
+        (aid, synthetic),
     ).fetchall()
     return row
 
@@ -165,7 +171,8 @@ def open_case(body: OpenCase, user=Depends(responder), db=transaction):
         raise HTTPException(409, "Проверка исходной записи не пройдена")
     group = sha("manual/" + str(eid))
     if db.execute(
-        "SELECT id FROM incident WHERE group_key=%s AND status NOT IN ('closed','false_positive')", (group,)
+        "SELECT id FROM incident WHERE group_key=%s AND status NOT IN ('closed','false_positive')",
+        (group,),
     ).fetchone():
         raise HTTPException(409, "По событию уже открыта ручная проверка")
     iid = uuid4()
@@ -191,14 +198,26 @@ def open_case(body: OpenCase, user=Depends(responder), db=transaction):
     db.execute("INSERT INTO evidence(incident_id,event_id) VALUES(%s,%s)", (iid, eid))
     db.execute(
         "INSERT INTO timeline(incident_id,actor,action,info) VALUES(%s,%s,'manual',%s)",
-        (iid, user.login, Jsonb(dict(event=str(eid), comment=body.reason, digest=locked["digest"]))),
+        (
+            iid,
+            user.login,
+            Jsonb(dict(event=str(eid), comment=body.reason, digest=locked["digest"])),
+        ),
     )
     if not event["synthetic"]:
         for channel in site()["notifications"]:
             if body.priority <= channel["priority"]:
-                db.execute("INSERT INTO notice(incident_id,channel) VALUES(%s,%s)", (iid, channel["url"]))
+                db.execute(
+                    "INSERT INTO notice(incident_id,channel) VALUES(%s,%s)",
+                    (iid, channel["url"]),
+                )
     audit(
-        db, user.login, "case.open", iid, {"event_id": str(eid), "synthetic": event["synthetic"]}, event["site"]
+        db,
+        user.login,
+        "case.open",
+        iid,
+        {"event_id": str(eid), "synthetic": event["synthetic"]},
+        event["site"],
     )
     return {"id": iid}
 
@@ -266,7 +285,12 @@ def delete_view(name: str, user=Depends(session), db=transaction):
 
 def platform_status(db):
     result = {}
-    for name, seconds in [("worker", 60), ("syslog", 60), ("backup", 86400 * 2), ("host", 600)]:
+    for name, seconds in [
+        ("worker", 60),
+        ("syslog", 60),
+        ("backup", 86400 * 2),
+        ("host", 600),
+    ]:
         try:
             entry = json.loads((STATUS / (name + ".json")).read_bytes())
             age = (utc() - stamp(entry["at"])).total_seconds()
@@ -322,7 +346,14 @@ def grant(feed: Feed, admin=Depends(administrator), db=transaction):
     value = secrets.token_urlsafe(48)
     db.execute(
         "INSERT INTO api_key(digest,label,asset,source,expires,synthetic) VALUES(%s,%s,%s,%s,now()+%s,%s)",
-        (sha(value), feed.label, feed.asset, feed.source, timedelta(days=feed.days), feed.synthetic),
+        (
+            sha(value),
+            feed.label,
+            feed.asset,
+            feed.source,
+            timedelta(days=feed.days),
+            feed.synthetic,
+        ),
     )
     audit(db, admin.login, "feed.create", feed.label, feed.model_dump(), a["site"])
     return {"token": value}
@@ -344,7 +375,8 @@ def binding_for(request, db):
     if not token.startswith("Bearer "):
         raise HTTPException(401, "Требуется ключ источника")
     binding = db.execute(
-        "SELECT * FROM api_key WHERE digest=%s AND NOT disabled AND expires>now() FOR SHARE", (sha(token[7:]),)
+        "SELECT * FROM api_key WHERE digest=%s AND NOT disabled AND expires>now() FOR SHARE",
+        (sha(token[7:]),),
     ).fetchone()
     if not binding:
         raise HTTPException(403, "Ключ недействителен")

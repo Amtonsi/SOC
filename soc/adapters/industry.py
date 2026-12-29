@@ -16,7 +16,9 @@ def ip(text):
 def peer(line, key):
     # IOS "src ..." and ASA "for interface:ip/port ... to interface:ip/port" formats.
     m = re.search(
-        r"\b(?:" + key + r")\s+(?:([\w.-]+):)?(\d{1,3}(?:\.\d{1,3}){3})(?:[/\(](\d+)|\s*\((\d+)\))?", line, re.I
+        r"\b(?:" + key + r")\s+(?:([\w.-]+):)?(\d{1,3}(?:\.\d{1,3}){3})(?:[/\(](\d+)|\s*\((\d+)\))?",
+        line,
+        re.I,
     )
     if not m:
         return None, None, None
@@ -65,7 +67,9 @@ def cisco(raw):
             k = "link"
         else:
             k = "ios"
-        flow = re.search(r"(\d+\.\d+\.\d+\.\d+)(?:\((\d+)\))?\s*->\s*(\d+\.\d+\.\d+\.\d+)(?:\((\d+)\))?", line)
+        flow = re.search(
+            r"(\d+\.\d+\.\d+\.\d+)(?:\((\d+)\))?\s*->\s*(\d+\.\d+\.\d+\.\d+)(?:\((\d+)\))?", line
+        )
         if flow:
             d.update(src=ip(flow[1]), dst=ip(flow[3]), sport=number(flow[2]), dport=number(flow[4]))
         acl = re.search(r"\blist\s+(\S+)\s+(?:denied|permitted)\b", ios[4], re.I)
@@ -312,10 +316,14 @@ def zabbix(p):
         raise Invalid("Нет hostid")
     for key, limit in (("problems", 128), ("metrics", 1024), ("interfaces", 128)):
         values = p.get(key, [])
-        if not isinstance(values, list) or len(values) > limit or not all(isinstance(x, dict) for x in values):
+        if (
+            not isinstance(values, list)
+            or len(values) > limit
+            or not all(isinstance(x, dict) for x in values)
+        ):
             raise Invalid("Формат списка Zabbix")
     online = boolean(p.get("available"))
-    data = only(p, "hostid", "name", "metrics", "problems", "lastclock", "interfaces")
+    data = only(p, "hostid", "name", "metrics", "problems", "lastclock", "interfaces", "stream")
     data["available"] = online
     kind = "zabbix.down" if online is False else "zabbix.problem" if p.get("problems") else "zabbix.sample"
     return Event(
@@ -325,7 +333,7 @@ def zabbix(p):
         str(p["hostid"]),
         2 if kind != "zabbix.sample" else 4,
         p.get("ts"),
-        "ok" if online is not None or p.get("problems") else "unknown",
+        "ok" if online is not None or p.get("problems") or p.get("stream") else "unknown",
     )
 
 

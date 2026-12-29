@@ -52,7 +52,10 @@ cat >etc/ossec.conf <<EOF
   <localfile><location>journald</location><log_format>journald</log_format>
     <filter field="_SYSTEMD_UNIT">^(sshd|systemd-logind|auditd|crond|firewalld|soc-relay)\.service$</filter>
   </localfile>
-  <localfile><location>/var/log/secure</location><log_format>syslog</log_format></localfile>
+  <!-- Read auth and authpriv directly from the same journal, never a second rsyslog copy. -->
+  <localfile><location>journald</location><log_format>journald</log_format>
+    <filter field="SYSLOG_FACILITY">^(4|10)$</filter>
+  </localfile>
   <syscheck>
     <disabled>no</disabled><frequency>43200</frequency><scan_on_start>yes</scan_on_start>
     <directories check_all="yes" realtime="yes">/etc/soc-monitored,/etc/ssh/sshd_config.d,/etc/systemd/system</directories>

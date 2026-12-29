@@ -34,6 +34,9 @@ def lab(server, client, browser, relay, device, source_network, proxy=None, corr
             "west": {"label": "Узел № 2", "password_days": 90},
         },
     )
+    c["onboarding"]["profiles"] = [
+        dict(network=source_network, site="main", zone="IT", segment="Устройства стенда")
+    ]
     c["syslog_routes"] = [
         dict(
             asset="qa-fw",

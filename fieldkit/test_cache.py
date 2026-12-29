@@ -19,12 +19,7 @@ class LocalCache(unittest.TestCase):
         self.sums = self.root / "SHA256SUMS"
         digest = hashlib.sha256(b"local").hexdigest()
         self.sums.write_bytes(
-            (
-                digest
-                + "  host/repodata/repomd.xml\n"
-                + digest
-                + "  wheels/unused.whl\n"
-            ).encode()
+            (digest + "  host/repodata/repomd.xml\n" + digest + "  wheels/unused.whl\n").encode()
         )
         self.pin = hashlib.sha256(self.sums.read_bytes()).hexdigest()
 
@@ -45,6 +40,17 @@ class LocalCache(unittest.TestCase):
         (self.file.parent / "unlisted").write_bytes(b"x")
         with self.assertRaises(ValueError):
             self.check()
+
+    def test_server_dropin_is_version_independent_but_accepts_the_managed_prior_unit(self):
+        from fieldkit.offline_cache import managed_unit
+
+        data = unit("server")
+        self.assertTrue(data.startswith(b"# SOC / local cache server"))
+        self.assertTrue(managed_unit("server", data))
+        old = data.replace(b"# SOC /", b"# SOC 0.1.5 /")
+        self.assertTrue(managed_unit("server", old))
+        self.assertFalse(managed_unit("server", old.replace(b"gpgcheck=1", b"gpgcheck=0")))
+        self.assertFalse(managed_unit("server", unit("console")))
 
     def test_dnf_is_limited_to_a_local_cache_with_package_signature_checks(self):
         for k in ("server", "console"):

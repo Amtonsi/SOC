@@ -1,5 +1,6 @@
 """Installation and configuration of one dedicated node. Never initialize over existing data."""
 
+import socket
 import stat
 import time
 
@@ -20,6 +21,7 @@ from .common import (
     CERT,
     CFG,
     HOME,
+    KEYS,
     ROOT,
     VERSION,
     audit,
@@ -34,14 +36,17 @@ from .common import (
 )
 from .inputs import check_site, preflight, wizard
 from .provision import (
+    agent_media,
     certificates,
     credentials,
     firewall,
+    gen,
     imports,
     initial,
     keys,
     render,
     validate_secrets,
+    xp_group,
 )
 
 
@@ -92,6 +97,7 @@ def preview(c):
             "auth",
             "sources",
             "xp_agents",
+            "onboarding",
             "online_feeds",
             "tls_clients",
         )
@@ -104,6 +110,28 @@ def preview(c):
     )
     print("SOC", VERSION, "· один узел · режим наблюдения")
     print(dump(view))
+
+
+def check_syslog_ports(config, previous=None):
+    """Test new listeners locally before backup, stopping services or changing the firewall."""
+
+    def endpoints(c):
+        if not c:
+            return set()
+        ports = c["ports"]
+        values = {("udp", ports["syslog_udp"]), ("tcp", ports["syslog_tcp"]), ("tcp", ports["syslog_tls"])}
+        if c.get("onboarding", {}).get("port_514"):
+            values.update({("udp", 514), ("tcp", 514)})
+        return {(c["source_ip"], transport, number) for transport, number in values}
+
+    for address, protocol, port in sorted(endpoints(config) - endpoints(previous)):
+        try:
+            kind = socket.SOCK_DGRAM if protocol == "udp" else socket.SOCK_STREAM
+            with socket.socket(socket.AF_INET, kind) as sock:
+                sock.bind((address, port))
+        except OSError as exc:
+            hint = " Настройте другой порт либо отключите onboarding.port_514." if port == 514 else ""
+            raise ValueError(f"Недоступен порт Syslog {address} {protocol.upper()} {port}.{hint}") from exc
 
 
 def image_for(args):
@@ -127,7 +155,10 @@ def install(args):
             "Другая сборка. Используйте update.sh",
         )
         if args.config:
-            check(c == obj(args.config), "Используйте configure.sh для изменения параметров")
+            check(
+                c == check_site(obj(args.config), host=False),
+                "Используйте configure.sh для изменения параметров",
+            )
         print("Установка уже выполнена. Пароли и данные сохраняются.")
         if not args.preview:
             firewall(c)
@@ -139,14 +170,19 @@ def install(args):
     if old:
         print("Продолжение установки. Используются сохранённые параметры.")
         if args.config:
-            check(obj(args.config) == old, "Незавершённая установка с другими параметрами")
+            check(
+                check_site(obj(args.config), host=False) == old,
+                "Незавершённая установка с другими параметрами",
+            )
         c = old
     else:
         check(
-            not HOME.exists() or not any(HOME.iterdir()), "Каталог SOC уже содержит файлы без журнала установки"
+            not HOME.exists() or not any(HOME.iterdir()),
+            "Каталог SOC уже содержит файлы без журнала установки",
         )
         c = obj(args.config) if args.config else wizard()
     check_site(c)
+    check_syslog_ports(c, old)
     imports(c)
     requested = supplied(args.secrets_file)
     validate_secrets(requested)
@@ -180,10 +216,13 @@ def install(args):
     confirm(args, "Развернуть SOC")
     image = image_for(args)
     initial(c)
+    agent_media(args.media)
     save(pending, dump(c))
     audit("install.start", image=image, resume=bool(old))
     if args.assets:
-        check(not old or obj(args.assets) == obj(CFG / "assets.json"), "Активы изменены при повторе установки")
+        check(
+            not old or obj(args.assets) == obj(CFG / "assets.json"), "Активы изменены при повторе установки"
+        )
         save(CFG / "assets.json", dump(obj(args.assets)), 0o644)
     render(c, image)
     keys(values, image)
@@ -195,6 +234,7 @@ def install(args):
     dc("up", "-d", "--wait", "--wait-timeout", "300", "db")
     dc("up", "-d", "wazuh.indexer", "wazuh.manager", "wazuh.dashboard", "zabbix", "zabbix-web", "agent")
     setup("initialize", first=True)
+    xp_group(c)
     started = time.time()
     dc("up", "-d", "soc", "worker", "receiver", "edge")
     health(c, wait=360, fresh_after=started)
@@ -230,6 +270,7 @@ def configure(args, upgrade=False):
     live = obj(CFG / "site.json")
     c = obj(args.config) if args.config else live if args.apply or upgrade else wizard(live)
     check_site(c)
+    check_syslog_ports(c, old)
     imports(c)
     preview(c)
     immutable = ["data", "admin", "zabbix_login"]
@@ -242,6 +283,10 @@ def configure(args, upgrade=False):
     check(
         not any(k.startswith("secrets/") for k in changed),
         "Секреты изменены вручную. Требуется штатная ротация или восстановление",
+    )
+    check(
+        "config/legacy-xp.js" not in changed,
+        "Сверьте изменения config/legacy-xp.js. Для настройки списка измените xp_agents в site.json",
     )
     if not upgrade:
         check(
@@ -262,6 +307,10 @@ def configure(args, upgrade=False):
 
         backup(args.backup_dir, prior, auto=True)
         prepare_updates(prior, True)
+        agent_media(args.media)
+        xp_group(c)
+        if "secrets/registrar" not in prior["files"] and not (KEYS / "registrar").exists():
+            save(KEYS / "registrar", gen() + "\n", 0o400, 11000, 0)
     action = "update" if upgrade else "configure"
     audit(action + ".start", files=changed, parameters=changes(old, c), image=image)
     if old["online_feeds"] != c["online_feeds"]:
@@ -297,13 +346,15 @@ def configure(args, upgrade=False):
     ):
         if c[field] != old[field] or any(c["ports"][p] != old["ports"][p] for p in ports):
             moving.append(service)
+    if old.get("onboarding", {}).get("port_514") != c["onboarding"]["port_514"]:
+        moving.append("receiver")
     if upgrade:
         moving.extend(("worker", "receiver", "soc"))
     if moving:
         dc("stop", "-t", "45", *dict.fromkeys(moving))
     firewall(c)
     if upgrade or any(x in diff for x in ("config/rules.json", "config/assets.json", "config/site.json")):
-        setup("migrate")
+        setup("migrate", previous_site=old if upgrade and "onboarding" not in old else None)
     started = time.time()
     recreate(restart)
     if upgrade:

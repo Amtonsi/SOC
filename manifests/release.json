@@ -1,6 +1,7 @@
 {
   "product": "SOC",
-  "version": "0.1.5",
+  "version": "0.1.6",
+  "license": "MIT",
   "platform": "linux/amd64",
   "system": "CentOS Stream 10",
   "installation_test_base": {

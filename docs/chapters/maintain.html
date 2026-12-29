@@ -2,6 +2,8 @@
 <table><thead><tr><th>Расположение по умолчанию</th><th>Назначение и действие</th></tr></thead><tbody>
 <tr><td>/opt/soc</td><td>Распакованная версия. Команды выполняйте из каталога установленной сборки.</td></tr>
 <tr><td>/etc/soc/config</td><td>site.json, rules.json, assets.json, ossec.conf, конфигурации Dashboard и Indexer. Сверяйте изменения с предыдущей редакцией.</td></tr>
+<tr><td>/etc/soc/agent-media</td><td>Проверенные установщики MSI и RPM и открытый ключ проверки RPM. В этот каталог не помещают выданные персональные архивы.</td></tr>
+<tr><td>PostgreSQL, база soc</td><td>Реестр asset, привязки device_binding, история device_change и отметки device_seen. Для просмотра используйте <a href="#onboarding">портал</a>.</td></tr>
 <tr><td>/etc/soc/rules и /etc/soc/decoders</td><td>Локальные файлы XML менеджера Wazuh. Зарезервируйте уникальные ID правил. Проверяйте совместимость с текущей версией.</td></tr>
 <tr><td>/etc/soc/dashboards</td><td>Актуальные наборы сохранённых объектов NDJSON. Храните исходную версию отдельно от активных файлов.</td></tr>
 <tr><td>/etc/soc/certs и /etc/soc/secrets</td><td>Сертификаты, закрытые ключи и защищённые служебные файлы. Не выдавайте пользователю весь каталог для получения одного сертификата.</td></tr>

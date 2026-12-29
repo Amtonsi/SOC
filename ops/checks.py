@@ -27,9 +27,15 @@ from .common import (
     sha,
 )
 from .inputs import check_site
+from .platform_image import verify_active
 
 
-def setup(mode, first=False):
+def setup(mode, first=False, *, previous_site=None):
+    baseline = None
+    if previous_site is not None:
+        check(mode == "migrate", "Передача прежних настроек доступна только при миграции")
+        fields = ("source_ip", "source_networks", "syslog_routes", "sources", "ports")
+        baseline = dump({field: previous_site[field] for field in fields})
     dc(
         "run",
         "--rm",
@@ -41,11 +47,15 @@ def setup(mode, first=False):
         "soc.setup",
         mode,
         *(["--first"] if first else []),
+        *(["--previous-intake"] if baseline else []),
+        stdin=baseline,
     )
 
 
 def files():
-    for name in ("config", "rules", "decoders", "dashboards", "certs", "secrets"):
+    for name in ("config", "rules", "decoders", "dashboards", "certs", "secrets", "agent-media"):
+        if name == "agent-media" and not (HOME / name).exists():
+            continue  # Installations before 0.1.6 did not have this directory.
         parent = HOME / name
         check(parent.is_dir() and not parent.is_symlink(), "Недопустимый каталог " + str(parent))
         for p in parent.iterdir():
@@ -82,11 +92,21 @@ def prepare_updates(prior, apply):
     base = prior.get("defaults", {})
     decisions = {}
     for src in source_files():
-        rel = str(src.relative_to(ROOT))
+        rel = src.relative_to(ROOT).as_posix()
         active = HOME / rel
         check(not active.is_symlink(), "Недопустимая ссылка " + rel)
         current = sha(active) if active.is_file() else None
         incoming = sha(src)
+        if rel == "config/legacy-xp.js":
+            # render() substitutes xp_agents and strips the test-only registration callback.
+            # Compare the installed output to its own known fingerprint, not to the vendor input.
+            check(
+                current and current == prior.get("files", {}).get(rel),
+                "Сверьте изменения сгенерированного файла config/legacy-xp.js перед обновлением",
+            )
+            if base.get(rel) != incoming:
+                decisions[rel] = "render"
+            continue
         if current == incoming or base.get(rel) == incoming:
             continue
         if not current and rel not in base:
@@ -215,7 +235,9 @@ def validate(c):
     check((HOME / "dashboards/soc.ndjson").stat().st_size > 0, "Нет дашбордов SOC")
     for part in ("rules", "decoders"):
         for f in (HOME / part).iterdir():
-            check(f.is_file() and not f.is_symlink(), "В каталоге " + part + " допустимы только обычные файлы")
+            check(
+                f.is_file() and not f.is_symlink(), "В каталоге " + part + " допустимы только обычные файлы"
+            )
             if f.name.endswith(".xml"):
                 check(
                     re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.xml", f.name)
@@ -270,6 +292,8 @@ def components(old, c, modified, code_changed=False, image_changed=False):
                 changed.add("receiver")
             elif name == "ca.pem":
                 changed.update(SERVICES)
+        if folder == "agent-media":
+            changed.add("soc")
         if folder == "secrets" and name.endswith("-auth.conf"):
             changed.add("edge")
     diff = set(changes(old, c))
@@ -293,9 +317,20 @@ def components(old, c, modified, code_changed=False, image_changed=False):
         changed.update(("wazuh.manager", "worker"))
     if diff.intersection({"queue_mb", "queue_records", "source_ip", "syslog_routes", "tls_clients"}):
         changed.add("receiver")
-    if diff.intersection({"sources", "sites", "max_lag", "clock_skew", "notifications"}):
+    if diff.intersection(
+        {
+            "sources",
+            "sites",
+            "max_lag",
+            "clock_skew",
+            "notifications",
+            "onboarding",
+            "source_networks",
+            "source_ip",
+        }
+    ):
         changed.update(("soc", "worker", "receiver"))
-    if diff.intersection({"session_minutes", "auth", "ldap", "fqdn", "admin_ip", "ports"}):
+    if diff.intersection({"session_minutes", "auth", "ldap", "fqdn", "admin_ip", "ports", "syslog_routes"}):
         changed.add("soc")
     if diff.intersection({"raw_days", "retention_days", "admin_ip", "expected_eps"}):
         changed.add("worker")
@@ -314,10 +349,14 @@ def running():
     }
 
 
-def readiness(c, wait=180, fresh_after=None):
+def readiness(c, wait=180, fresh_after=None, *, worker_version=VERSION):
     limit = time.monotonic() + wait
     base = Path(c["data"]) / "status"
     required = {"watchdog", "indexer", "registry", "publication", "agents", "archives"}
+    # An automatic pre-upgrade backup restarts the installed worker before migration.
+    # Only known, earlier releases lack this task. Normal health checks always use VERSION.
+    if worker_version not in {"0.1.0", "0.1.1", "0.1.2", "0.1.3", "0.1.4", "0.1.5"}:
+        required.add("netbios")
     if "zabbix" in c["sources"]:
         required.add("zabbix")
     last = None
@@ -365,6 +404,7 @@ def health(c, wait=180, fresh_after=None, check_defaults=False):
 
     check_ingress(c)
     rows = readiness(c, wait, fresh_after)
+    verify_active(ROOT, rows)
     dc("exec", "-T", "edge", "nginx", "-t")
     dc("exec", "-T", "wazuh.manager", "/var/ossec/bin/wazuh-analysisd", "-t")
     setup("verify", check_defaults)

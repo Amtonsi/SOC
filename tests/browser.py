@@ -33,12 +33,14 @@ def launch(pw):
             )
     pin = b64encode(sha256(key).digest()).decode()
     return pw.chromium.launch(
-        headless=True, args=["--ignore-certificate-errors-spki-list=" + pin, "--disable-background-networking"]
+        headless=True,
+        args=["--ignore-certificate-errors-spki-list=" + pin, "--disable-background-networking"],
     )
 
 
 def page_for(br, w=1440, h=920):
-    t = br.new_page(viewport={"width": w, "height": h}, locale="ru-RU")
+    # Explicit context allows a second tab to share the same operator session.
+    t = br.new_context(viewport={"width": w, "height": h}, locale="ru-RU").new_page()
     t.set_default_timeout(12000)
     return t
 

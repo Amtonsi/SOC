@@ -6,6 +6,8 @@ import re
 import secrets
 from pathlib import Path
 
+from tools.windows import XP_GROUP, XP_GROUP_SHA256, XP_LIMIT, xp_files
+
 from .common import (
     CERT,
     CFG,
@@ -19,6 +21,7 @@ from .common import (
     obj,
     run,
     save,
+    sha,
 )
 from .inputs import PROFILES, password, resources
 
@@ -33,6 +36,7 @@ SVC = {
     "enrollment": (0, 999),
     "ingest": (0, 0),
     "agentreader": (11000, 0),
+    "registrar": (11000, 0),
     "wadmin": (0, 0),
     "zreader": (11000, 0),
     "zadmin": (0, 0),
@@ -100,7 +104,9 @@ def proxy_keys(c):
 def keys(values, image):
     for k, v in values.items():
         uid, gid = SVC[k]
-        save(KEYS / k, v + "\n", 0o440 if k in ("soc", "zabbix", "manager", "enrollment") else 0o400, uid, gid)
+        save(
+            KEYS / k, v + "\n", 0o440 if k in ("soc", "zabbix", "manager", "enrollment") else 0o400, uid, gid
+        )
     proxy_keys(obj(CFG / "site.json"))
     source = {k: values[k] for k in ("indexer", "dashboard", "shipper")}
     fp = __import__("hashlib").sha256(dump(source).encode()).hexdigest()
@@ -341,6 +347,50 @@ def _issue(c, renew, box, imp):
     )
 
 
+def xp_group(c):
+    """Publish one pinned, public vendor baseline. Never export an operator's own group."""
+    source = Path(c["data"]) / "wetc/shared/default/merged.mg"
+    target = HOME / "agent-media" / XP_GROUP
+    check(not target.is_symlink(), "Ссылка вместо базовой группы XP")
+    try:
+        if source.resolve(strict=True) != source or not source.is_file():
+            raise ValueError()
+        with source.open("rb") as stream:
+            payload = stream.read(XP_LIMIT + 1)
+        xp_files(payload)
+    except (OSError, ValueError):
+        # An operator can maintain a non-standard default group. Leave its contents on the manager.
+        if target.is_file() and sha(target) == XP_GROUP_SHA256:
+            target.unlink()
+        print("Группа default отличается от эталона или недоступна. Для XP сверьте общие файлы отдельно.")
+        return False
+    save(target, payload, 0o444)
+    return True
+
+
+def agent_media(base):
+    """Copy only pinned public installers. Keep them outside the application and stored secrets."""
+    target = HOME / "agent-media"
+    mkdir(target, 0o755)
+    linux = obj(ROOT / "manifests/linux-agents.json")[0]
+    windows = obj(ROOT / "manifests/windows-agents.json")
+    wanted = {
+        w["name"]: w["sha256"]
+        for w in windows
+        if w["name"] in ("wazuh-agent-4.13.1-1.msi", "wazuh-agent-4.14.12-1.msi")
+    }
+    wanted.update({linux["name"]: linux["sha256"], "GPG-KEY-WAZUH": linux["key_sha256"]})
+    for name, digest in wanted.items():
+        source = (Path(base) / "agents" / name) if base else target / name
+        if not source.exists():
+            continue
+        check(
+            not source.is_symlink() and source.is_file() and sha(source) == digest,
+            "Неверный установочный пакет агента " + name,
+        )
+        save(target / name, source.read_bytes(), 0o444)
+
+
 def initial(c):
     for path in (HOME, KEYS, CERT):
         mkdir(path)
@@ -365,7 +415,9 @@ def initial(c):
         )
     data = Path(c["data"])
     if not (HOME / "initialized").exists() and not (HOME / "pending.json").exists():
-        check(not data.exists() or not any(data.iterdir()), "Необходимо пустое хранилище при первой установке")
+        check(
+            not data.exists() or not any(data.iterdir()), "Необходимо пустое хранилище при первой установке"
+        )
     mkdir(data)
     for d in ("index", "wdash", "wcustom"):
         mkdir(data / d, 0o750, 1000, 1000)
@@ -420,9 +472,13 @@ def render(c, image):
         services["soc"] = {"networks": ["core", "directory"]}
     if c["notifications"]:
         services["worker"] = {"networks": ["core", "notifications"]}
+    networks = {v["networks"][-1]: {} for v in services.values()}
+    aliases = syslog_aliases(c)
+    if aliases:
+        services["receiver"] = {"ports": aliases}
     save(
         HOME / "networks.json",
-        dump({"services": services, "networks": {v["networks"][-1]: {} for v in services.values()}}),
+        dump({"services": services, "networks": networks}),
     )
     conf = (ROOT / "config/nginx.conf.in").read_text()
     hosts = list(dict.fromkeys([c["fqdn"].lower(), c["admin_ip"]]))
@@ -451,12 +507,27 @@ def render(c, image):
     save(CFG / "site.json", dump(c), 0o644)
 
 
+def syslog_aliases(c):
+    """Expose RFC default ports on the approved interface. Internal listeners stay unprivileged."""
+    return [
+        f"{c['source_ip']}:514:5514/{t}"
+        for t in ("udp", "tcp")
+        if c.get("onboarding", {}).get("port_514") and c["ports"]["syslog_" + t] != 514
+    ]
+
+
 def ingress_rules(c):
     """Filter addressed ports before Docker DNAT. Do not flush unrelated tables."""
     p = c["ports"]
     admin = c["admin_ip"]
     src = c["source_ip"]
     ports = ", ".join(str(p[k]) for k in ("agent", "enroll", "syslog_tcp", "syslog_tls"))
+    udp = str(p["syslog_udp"])
+    if c.get("onboarding", {}).get("port_514"):
+        if p["syslog_tcp"] != 514:
+            ports = "514, " + ports
+        if p["syslog_udp"] != 514:
+            udp = "{ 514, " + udp + " }"
     rules = "table inet soc_ingress\ndelete table inet soc_ingress\ntable inet soc_ingress {\n"
     for k in ("admin", "source"):
         rules += (
@@ -470,7 +541,7 @@ def ingress_rules(c):
   type filter hook prerouting priority -150; policy accept;
   ip daddr {admin} tcp dport {p["https"]} ip saddr != @admin counter drop
   ip daddr {src} tcp dport {{ {ports} }} ip saddr != @source counter drop
-  ip daddr {src} udp dport {p["syslog_udp"]} ip saddr != @source counter drop
+  ip daddr {src} udp dport {udp} ip saddr != @source counter drop
  }}
 }}
 """
@@ -484,8 +555,12 @@ def check_ingress(c):
         == (HOME / "ingress.active").read_text().strip(),
         "Изменены действующие правила SOC",
     )
-    dependencies = run("systemctl", "show", "-p", "Requires", "--value", "docker.service", capture=True).split()
-    check("soc-ingress.service" in dependencies, "Для Docker не задана зависимость от сетевых ограничений SOC")
+    dependencies = run(
+        "systemctl", "show", "-p", "Requires", "--value", "docker.service", capture=True
+    ).split()
+    check(
+        "soc-ingress.service" in dependencies, "Для Docker не задана зависимость от сетевых ограничений SOC"
+    )
 
 
 def tune_udp(live=Path("/proc/sys/net/core/rmem_max"), conf=Path("/etc/sysctl.d/91-soc-udp.conf")):
@@ -532,7 +607,12 @@ WantedBy=multi-user.target
         mkdir(drop, 0o755)
     part = drop / "90-soc-ingress.conf"
     requirement = "[Unit]\nRequires=soc-ingress.service\nAfter=soc-ingress.service\n"
-    if not unit.is_file() or unit.read_text() != text or not part.is_file() or part.read_text() != requirement:
+    if (
+        not unit.is_file()
+        or unit.read_text() != text
+        or not part.is_file()
+        or part.read_text() != requirement
+    ):
         save(unit, text, 0o644)
         save(part, requirement, 0o644)
         run("systemctl", "daemon-reload")

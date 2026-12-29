@@ -1,5 +1,7 @@
 import {esc,n,icon,button,badge,prio,panel,table,empty,item,names,sections,qualities,statuses,text,code} from './common.js'
 
+import {connectionBar} from './devices.js'
+
 export const labelsTime = (value,tz,mode='normal')=>{
   if (!value)return '—'
   const d=new Date(value)
@@ -66,7 +68,7 @@ function flowTable(list,t,detailed=false){
   rows.sort((x,y)=>Number(['ok','receipt_time'].includes(x.status))-Number(['ok','receipt_time'].includes(y.status))||x.a.criticality-y.a.criticality)
   if(!rows.length)return empty('Нет заданных интервалов','Укажите ожидаемые источники и допустимый перерыв при регистрации актива.')
   return table(['Актив','Поток','Статус','Последняя запись',...(detailed?['Допуск']:[])],rows.slice(0,detailed?300:7).map(x=>[
-    item('asset',x.a.id,x.a.name),item('source',x.source,names[x.source]),badge(x.status),x.event_id?item('event',x.event_id,t(x.ts,'short')):'—',...(detailed?[n(x.limit/60)+' мин']:[])]))
+    item('asset',x.a.id,x.a.netbios||x.a.name),item('source',x.source,names[x.source]),badge(x.status),x.event_id?item('event',x.event_id,t(x.ts,'short')):'—',...(detailed?[n(x.limit/60)+' мин']:[])]))
 }
 function topology(d,me){
  const visible=Object.entries(me.sites).filter(([key])=>d.zones.some(v=>v.site===key))
@@ -78,7 +80,7 @@ function topology(d,me){
 }
 function assetTable(d){
  return table(['Узел','Площадка','Зона','Сегмент','Критичность','Адрес','Система','Агент','Состояние','Ответственный'],
- d.assets.map(a=>[entry(a.id,a.name,a.kind+' · '+a.id,'asset'),esc(a.site),esc(a.zone),esc(a.segment),prio(a.criticality),esc(a.address||'—'),esc(a.os),esc(a.agent||'—'),badge(a.status),esc(a.owner||'—')]))
+ d.assets.map(a=>[entry(a.id,a.netbios||a.name,(a.netbios?'NetBIOS · '+(a.name===a.netbios?'':a.name+' · '):a.kind+' · ')+a.id,'asset'),esc(a.site),esc(a.zone),esc(a.segment),prio(a.criticality),esc(a.address||'—'),esc(a.os),esc(a.agent||'—'),badge(a.status),esc(a.owner||'—')]))
 }
 function accounts(d,t){
  const rows=[]
@@ -87,10 +89,10 @@ function accounts(d,t){
   for(const u of snap.users||[]){
     const status=s.quality!=='ok'?badge(s.quality):u.collection_status==='excluded'?badge('unknown','Исключена'):
       u.enabled===false?badge('disabled','Отключена'):!u.assessed?badge('unknown'):u.threshold_exceeded?badge('stale','Превышен порог'):badge('ok','В пределах порога')
-    rows.push([item('asset',s.asset,s.name),entry(u.event_id,u.username||'Нет имени',u.sid||'Без SID'),
+    rows.push([item('asset',s.asset,s.netbios||s.name),entry(u.event_id,u.username||'Нет имени',u.sid||'Без SID'),
       u.age_days==null?'—':n(u.age_days),n(u.threshold_days),esc(text(u.never_expires)),esc(text(u.locked)),esc(text(u.policy_expired_calculated)),status,dateCell(s.ts,t)])
   }
-  if(!snap.users?.length)rows.push([item('asset',s.asset,s.name),item('event',s.event_id,'Проверить снимок'),'—','—','—','—','—',badge(s.quality),dateCell(s.ts,t)])
+  if(!snap.users?.length)rows.push([item('asset',s.asset,s.netbios||s.name),item('event',s.event_id,'Проверить снимок'),'—','—','—','—','—',badge(s.quality),dateCell(s.ts,t)])
  }
  return table(['Актив','Локальная запись','Возраст, дн.','Порог, дн.','Бессрочный','Блокировка','Истёк по политике','Оценка','Снимок'],rows)
 }
@@ -107,7 +109,7 @@ function usbSessions(d,t){
 function current(d,t){
  const s=d.filters.section
  const data=d.states
- const make=(headers,columns,msg)=>table(['Узел',...headers,'Качество','Снимок'],data.map(x=>[item('asset',x.asset,x.name),...columns(x.data,x),badge(x.quality),item('event',x.event_id,t(x.ts))]),empty(msg))
+ const make=(headers,columns,msg)=>table(['Узел',...headers,'Качество','Снимок'],data.map(x=>[item('asset',x.asset,x.netbios||x.name),...columns(x.data,x),badge(x.quality),item('event',x.event_id,t(x.ts))]),empty(msg))
  if(s==='accounts')return accounts(d,t)
  if(s==='systems')return make(['Агент','Связь','Версия','ОС'],v=>[esc(v.id),badge(v.status),esc(v.version||'—'),esc(v.os?.name||'—')],'Нет данных агентов')
  if(s==='usb')return make(['Модель','Последнее наблюдение','Серийный номер','ID устройства'],v=>[esc(v.model||'—'),esc(({connected:'Подключён',disconnected:'Отключён',present_on_start:'При старте',present_after_gap:'После перерыва',metadata:'Уточнены сведения'})[v.action]),esc(v.serial||'—'),esc(v.device_id)],'Устройства не наблюдались')
@@ -118,7 +120,7 @@ function current(d,t){
       ['off','disabled','unprotected','отключена'].includes(state)?badge('red','Отключена'):badge('unknown',v.protection||'Нет оценки')
     return [esc(v.device||'—'),esc(v.agent||'—'),esc(v.product||'—'),label,esc(v.action||'—')]
  },'Нет подтверждённых данных о состоянии защиты')
- if(s==='zabbix')return make(['Доступность','Метрики','Проблемы','Последнее измерение'],v=>[badge(v.available==null?'unknown':v.available?'active':'disconnected'),n(v.metrics?.length),n(v.problems?.length),v.lastclock?t(v.lastclock*1000):'—'],'Метрики Zabbix не получены')
+ if(s==='zabbix')return make(['Доступность или поток','Метрики','Проблемы','Последнее измерение'],v=>[v.stream?'Поток · '+esc(v.stream):badge(v.available==null?'unknown':v.available?'active':'disconnected'),n(v.metrics?.length),n(v.problems?.length),v.lastclock?t(v.lastclock*1000):'—'],'Метрики Zabbix не получены')
  return ''
 }
 function network(d,t){
@@ -143,7 +145,7 @@ function health(d,t){
    const known=Number.isFinite(days)&&h.worker?.fresh
    return [esc(name),known?n(days):'—',!known?badge('unknown'):days<=0?badge('red','Требуется замена'):days<=30?badge('stale','Подготовить замену'):badge('ok','Действует')]
  })
- const proc={agents:'Связь с агентами',inventory:'Инвентаризация ПО',vulnerabilities:'Источники уязвимостей',
+ const proc={netbios:'Имена NetBIOS',agents:'Связь с агентами',inventory:'Инвентаризация ПО',vulnerabilities:'Источники уязвимостей',
    archives:'Чтение архивов',publication:'Публикация в Indexer',indexer:'Кластер Indexer',
    zabbix:'Получение Zabbix',watchdog:'Мониторинг потоков',notifications:'Уведомления',registry:'Реестр активов',retention:'Срок хранения'}
  const rows=Object.entries(checks).map(([k,c])=>[esc(proc[k]||k),badge(!h.worker.fresh?'stale':!c.ok?'red':c.result?.enabled===false?'disabled':c.result?.state==='absent'?'absent':c.result?.state==='partial'?'partial':'ok',c.error||''),t(c.at),n(c.elapsed_ms)+' мс'])
@@ -208,6 +210,7 @@ export function render(d,me){
  if(f.synthetic)content+='<div class="notice warn">Синтетические данные. События рабочего контура исключены из выборки.</div>'
  if(!c.events&&s!=='assets'&&s!=='incidents')content+='<div class="notice">'+icon('alert')+'За указанный период нет событий. Статус защиты по этой выборке не установлен.</div>'
  content+=stats(d)
+ if(['assets','network'].includes(s))content+=connectionBar(d,me)
  if(s==='overview'){
     content+=plots+panel('Инциденты',alertTable(d.incidents.slice(0,6),t,true),jump('Все инциденты','incidents'))+
       '<div class="duo equal">'+panel('Охват источников',flowTable(d.assets,t),jump('Состояние SIEM','health'))+panel('Площадки и зоны',topology(d,me),jump('АСУ ТП','ot'))+'</div>'

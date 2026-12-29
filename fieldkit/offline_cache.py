@@ -37,17 +37,13 @@ def audit(root, prefix, pin, size):
     """The relay has only the host subtree. Authenticate its entries using the full release manifest."""
     manifest = root / "SHA256SUMS"
     folder = root / prefix
-    require(
-        manifest.resolve() == manifest and manifest.is_file(), "Invalid checksums path"
-    )
+    require(manifest.resolve() == manifest and manifest.is_file(), "Invalid checksums path")
     require(folder.resolve() == folder and folder.is_dir(), "Invalid local mirror")
     raw = manifest.read_bytes()
     require(hashlib.sha256(raw).hexdigest() == pin, "Unexpected release manifest")
     trusted = {"SHA256SUMS": pin}
     for line in raw.decode("ascii").splitlines():
-        m = re.fullmatch(
-            r"([0-9a-f]{64})  ([a-zA-Z0-9_+@.~-]+(?:/[a-zA-Z0-9_+@.~-]+)*)", line
-        )
+        m = re.fullmatch(r"([0-9a-f]{64})  ([a-zA-Z0-9_+@.~-]+(?:/[a-zA-Z0-9_+@.~-]+)*)", line)
         require(m is not None, "Invalid checksum entry")
         digest, name = m.groups()
         if name.startswith(prefix):
@@ -74,9 +70,7 @@ def audit(root, prefix, pin, size):
             )
         visited.add(name)
     require(visited == set(trusted), "Incomplete local package repository")
-    return "".join(d + "  " + n + "\n" for n, d in sorted(trusted.items())).encode(
-        "ascii"
-    )
+    return "".join(d + "  " + n + "\n" for n, d in sorted(trusted.items())).encode("ascii")
 
 
 def unit(kind):
@@ -93,7 +87,7 @@ def unit(kind):
         "makecache",
     ]
     return (
-        "# SOC 0.1.5 / local cache " + kind + "\n[Service]\n"
+        "# SOC / local cache " + kind + "\n[Service]\n"
         "WorkingDirectory=" + root.as_posix() + "\nExecStart=\n"
         "ExecStartPre=/usr/bin/sha256sum --quiet -c " + CHECKLIST.as_posix() + "\n"
         "ExecStart=" + " ".join(args) + "\n"
@@ -113,20 +107,25 @@ def command(*args):
 def protected(path, directory=False):
     require(path.resolve() == path, "Indirect path")
     st = path.stat()
-    require(
-        st.st_uid == 0 and not st.st_mode & 0o022, "Expected root-owned protected paths"
-    )
+    require(st.st_uid == 0 and not st.st_mode & 0o022, "Expected root-owned protected paths")
     require(
         stat.S_ISDIR(st.st_mode) if directory else stat.S_ISREG(st.st_mode),
         "Unexpected file type",
     )
 
 
+def managed_unit(kind, data):
+    # The signed 0.1.5 supplement used a versioned comment for this identical payload.
+    current = unit(kind)
+    prior = current.replace(b"# SOC /", b"# SOC 0.1.5 /", 1)
+    return data in (current, prior)
+
+
 def require_installed(kind):
     for p in (DROPIN, CHECKLIST):
         protected(p.parent, True)
         protected(p)
-    require(DROPIN.read_bytes() == unit(kind), "Do not overwrite a customized unit")
+    require(managed_unit(kind, DROPIN.read_bytes()), "Do not overwrite a customized unit")
     require(
         hashlib.sha256(CHECKLIST.read_bytes()).hexdigest() == CHECKSUMS[kind],
         "Unexpected manifest",

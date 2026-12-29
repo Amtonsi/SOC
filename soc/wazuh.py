@@ -11,6 +11,7 @@ from pathlib import Path
 import httpx
 
 from .db import connect, count, mark, previous, sha
+from .devices import confirmed_agent, enrolled_agent
 from .ingest import ingest, quarantine
 from .settings import CA, key, site, stamp, utc
 
@@ -89,15 +90,38 @@ def classify(row):
         )
         or "sshd" in text
     ):
-        return "linux", {"message": text or row.get("rule", {}).get("description", "Системное сообщение Wazuh")}
+        return "linux", {
+            "message": text or row.get("rule", {}).get("description", "Системное сообщение Wazuh")
+        }
     if text:
         return "json", {"title": "Wazuh · " + text[:140], "message": text}
     return "json", {"title": "Wazuh · " + row.get("rule", {}).get("description", "Событие")}
 
 
-def archive_record(db, raw, ids):
+SELECT_FIELDS = "id,name,ip,status,version,os.name,os.version,os.arch,os.platform,lastKeepAlive"
+
+
+def registered(db, agent, resolver=None):
+    existing = db.execute("SELECT id,enabled FROM asset WHERE agent=%s", (agent,)).fetchone()
+    if existing:
+        return existing["id"] if existing["enabled"] else None
+    if not site().get("onboarding", {}).get("agents") or not re.fullmatch("[0-9]{3,8}", str(agent)):
+        return None
+    if resolver is not None and agent in resolver:
+        return resolver[agent]
+    with api() as c:
+        r = c.get("/agents", params={"agents_list": agent, "select": SELECT_FIELDS, "limit": 1})
+        r.raise_for_status()
+        rows = r.json()["data"]["affected_items"]
+        aid = enrolled_agent(db, rows[0]) if len(rows) == 1 and rows[0]["id"] == agent else None
+        if resolver is not None:
+            resolver[agent] = aid
+        return aid
+
+
+def archive_record(db, raw, ids, xp=None, resolver=None):
     try:
-        row = decode(raw, site()["xp_agents"])
+        row = decode(raw, site()["xp_agents"] if xp is None else xp)
         agent = row.get("agent", {}).get("id")
         source, data = classify(row)
         if not source:
@@ -107,6 +131,8 @@ def archive_record(db, raw, ids):
             if isinstance(message, dict) and row.get("location", "").startswith("/soc-syslog/"):
                 db.execute("DELETE FROM mirror_pending WHERE id=%s", (message.get("id"),))
             return "mirror"
+        if agent not in ids and (confirmed := registered(db, agent, resolver)):
+            ids[agent] = confirmed
         if agent not in ids:
             return quarantine(db, "wazuh", "Агент не сопоставлен с активом", raw, str(agent))["status"]
         when = stamp(row["timestamp"])
@@ -147,6 +173,11 @@ def archives(root=Path("/logs/archives"), limit=250):
             r["agent"]: r["id"]
             for r in db.execute("SELECT id,agent FROM asset WHERE enabled AND agent IS NOT NULL")
         }
+        xp = set(site()["xp_agents"]) | {
+            row["peer"]
+            for row in db.execute("SELECT peer FROM device_binding WHERE family='wazuh' AND platform='xp'")
+        }
+        resolver = {}
         cursor = previous(db, "archive", {})
         with path.open("rb") as live:
             st = os.fstat(live.fileno())
@@ -198,7 +229,7 @@ def archives(root=Path("/logs/archives"), limit=250):
                         fh.seek(pos)
                         break
                     else:
-                        archive_record(db, line, ids)
+                        archive_record(db, line, ids, xp, resolver)
                         if processed == 0:
                             try:
                                 last_time = stamp(json.loads(line.decode("utf8", "replace"))["timestamp"])
@@ -263,7 +294,7 @@ def agents(inventory=False):
                 params={
                     "limit": 500,
                     "offset": offset,
-                    "select": "id,name,ip,status,version,os.name,os.version,os.arch,os.platform,lastKeepAlive",
+                    "select": SELECT_FIELDS,
                 },
             )
             r.raise_for_status()
@@ -271,7 +302,11 @@ def agents(inventory=False):
             for a in data["affected_items"]:
                 aid = a["id"]
                 if aid not in ids:
-                    continue
+                    device = enrolled_agent(db, a)
+                    if not device:
+                        continue
+                    ids[aid] = device
+                confirmed_agent(db, ids[aid], a)
                 found.add(aid)
                 a["ts"] = utc().isoformat()
                 ingest(db, "agent", ids[aid], a, transport="wazuh-api")

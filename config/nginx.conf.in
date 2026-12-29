@@ -98,6 +98,7 @@ http {
       proxy_pass $zw;
     }
     location / {
+      proxy_max_temp_file_size 0;
       if ($cross_origin) { return 403; }
       proxy_pass $portal;
     }

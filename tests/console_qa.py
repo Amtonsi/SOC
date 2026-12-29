@@ -92,7 +92,10 @@ def run(t, asset):
         "hours": "6",
         "synthetic": "true",
     }
-    same = lambda: all(filters().get(k) == v for k, v in scope.items())
+
+    def same():
+        return all(filters().get(k) == v for k, v in scope.items())
+
     check(same(), "Initial filters")
     name = "QA-" + secrets.token_hex(6)
     action("save", "#filters").click()

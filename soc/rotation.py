@@ -17,7 +17,7 @@ from .setup import request
 
 DB = {"soc": "soc", "zabbix": "zabbix", "pgmaint": "postgres"}
 INDEX = {"indexer": "admin", "dashboard": "kibanaserver", "shipper": "soc-ingest"}
-WAZUH = {"wadmin": "wazuh", "agentreader": "soc-reader", "manager": "wazuh-wui"}
+WAZUH = {"wadmin": "wazuh", "agentreader": "soc-reader", "registrar": "soc-registrar", "manager": "wazuh-wui"}
 
 
 def inspect_accounts():
@@ -67,7 +67,7 @@ def apply(values):
             # Change the identity used for this connection last.
             for name, login in WAZUH.items():
                 request(c.put("/security/users/" + users[login], json={"password": values[name]}))
-        print("Wazuh API · 3", flush=True)
+        print("Wazuh API · 4", flush=True)
     if "pgmaint" in values:
         with psycopg.connect(
             host="db", dbname="postgres", user="pgmaint", password=key("pgmaint"), connect_timeout=5

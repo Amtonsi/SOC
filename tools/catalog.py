@@ -459,6 +459,15 @@ def profile():
         fields="kind source title",
         expected={"linux": 1800},
     )
+    add(
+        "syslog",
+        "Syslog сетевых устройств",
+        "Укажите сервер приёма в настройках устройства. Для прямого подключения адрес источника должен входить в разрешённую сеть с назначенной площадкой. Сверьте первую запись в журнале изменений.",
+        {**TXT, "pattern": r"^<\d{1,3}>"},
+        ("network.syslog", "<134>1 " + DATE + " sw-fixture netd 123 LINK - Interface active"),
+        ("network.syslog", "<134>Jan 15 08:00:00 fw-fixture system: interface active"),
+        fields="facility level reported message",
+    )
     return result
 
 
@@ -486,7 +495,7 @@ def validate(result):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--write", action="store_true", help="Regenerate the 13 supplied profiles")
+    p.add_argument("--write", action="store_true", help="Regenerate the supplied profiles")
     args = p.parse_args()
     result = profile()
     validate(result)

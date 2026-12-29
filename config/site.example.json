@@ -43,6 +43,7 @@
     "usb",
     "policy",
     "cisco",
+    "syslog",
     "kaspersky",
     "zabbix",
     "integrity",
@@ -50,6 +51,13 @@
     "ot"
   ],
   "syslog_routes": [],
+  "onboarding": {
+    "syslog": true,
+    "agents": true,
+    "port_514": true,
+    "limit": 1024,
+    "profiles": []
+  },
   "xp_agents": [],
   "tls_clients": false,
   "online_feeds": false,

@@ -132,21 +132,20 @@ def audit(action, **fields):
 
 
 def release_image():
-    h = hashlib.sha256()
-    for p in [
-        ROOT / "Dockerfile",
-        ROOT / "VERSION",
-        ROOT / "requirements.lock",
-        *sorted((ROOT / "soc").rglob("*")),
-    ]:
-        if p.is_file() and "__pycache__" not in p.parts:
-            h.update(p.relative_to(ROOT).as_posix().encode() + b"\0" + bytes.fromhex(sha(p)))
+    from .platform_image import payload
+
+    # Use a new tag namespace for archives passed through stdin, distinct from directory builds.
+    h = hashlib.sha256(b"soc-build-tar-v1\0")
+    for name, digest in {"Dockerfile": sha(ROOT / "Dockerfile"), **payload(ROOT)}.items():
+        h.update(name.encode() + b"\0" + bytes.fromhex(digest))
     return "soc/platform:" + VERSION + "-" + h.hexdigest()[:16]
 
 
 def build(offline=False):
     from tools.images import image_id
     from tools.images import main as images
+
+    from .platform_image import build_from_archive, payload, verify_image
 
     if offline:
         images("verify")
@@ -156,12 +155,16 @@ def build(offline=False):
         except ValueError:
             images("pull")
     tag = release_image()
-    if not image_id(tag):
+    expected = payload(ROOT)
+    image = image_id(tag)
+    if not image:
         (ROOT / "build/wheels").mkdir(exist_ok=True, parents=True)
         cmd = ["docker", "build", "--pull=false", "--provenance=false", "-t", tag]
         if offline or list((ROOT / "build/wheels").glob("*.whl")):
             cmd += ["--network", "none"]
-        run(*cmd, ".")
+        build_from_archive(cmd, ROOT, expected)
+        image = image_id(tag)
+    verify_image(image, expected)
     return tag
 
 

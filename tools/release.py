@@ -17,9 +17,11 @@ VERSION = (ROOT / "VERSION").read_text().strip()
 PREFIX = "SOC-" + VERSION
 TOP = set(
     (
-        ".dockerignore .editorconfig .gitattributes .gitignore Dockerfile VERSION README.md NOTICE.md "
+        ".dockerignore .editorconfig .gitattributes .gitignore Dockerfile VERSION README.md NOTICE.md LICENSE "
         "compose.yaml requirements.in requirements.lock install.sh configure.sh bootstrap-host.sh agents.sh "
-        "backup.sh bundle.sh healthcheck.sh prune.sh restore.sh rotate.sh update.sh verify.sh"
+        "backup.sh bundle.sh healthcheck.sh prune.sh restore.sh rotate.sh update.sh verify.sh "
+        "fieldkit/__init__.py fieldkit/offline_cache.py fieldkit/test_cache.py "
+        "fieldkit/agent_ready.py fieldkit/test_agent_ready.py"
     ).split()
 )
 DIRECTORIES = "adapters agents config dashboards decoders docs manifests ops rules soc tests tools".split()
@@ -59,7 +61,8 @@ def discover():
             ):
                 raise ValueError("Unexpected path " + key)
             if key not in ("manifests/LICENSE.wazuh-docker", "tests/directory/Dockerfile") and (
-                f.suffix[1:] not in EXTENSIONS or f.name in ("site.json", "credentials.json", "enrollment.sec")
+                f.suffix[1:] not in EXTENSIONS
+                or f.name in ("site.json", "credentials.json", "enrollment.sec")
             ):
                 raise ValueError("Unlisted extension or private file " + key)
             if f.suffix in (".exe", ".ttf") and key not in (

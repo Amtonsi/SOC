@@ -18,7 +18,7 @@ SECTIONS = {
     "systems": ("Windows и Linux", ["windows", "linux", "agent"]),
     "accounts": ("Учётные записи", ["password", "policy"]),
     "usb": ("СНИ и USB", ["usb"]),
-    "network": ("Cisco и сети", ["cisco"]),
+    "network": ("Cisco и сети", ["cisco", "syslog"]),
     "protection": ("Kaspersky", ["kaspersky"]),
     "integrity": ("Целостность и уязвимости", ["integrity"]),
     "zabbix": ("Zabbix", ["zabbix"]),
@@ -109,9 +109,11 @@ class Scope:
         if f.asset:
             clauses.append(("id" if table == "asset" else "asset") + "=%(asset)s")
         if table == "asset":
+            if not f.synthetic:
+                clauses.append("id NOT IN (SELECT asset FROM device_binding WHERE synthetic)")
             if f.q:
                 clauses.append(
-                    "strpos(lower(concat_ws(' ',id,name,segment,owner,os,host(address),agent,extra::text)),lower(%(q)s))>0"
+                    "strpos(lower(concat_ws(' ',id,name,(SELECT netbios FROM asset_netbios n WHERE n.asset=asset.id),segment,owner,os,host(address),agent,extra::text)),lower(%(q)s))>0"
                 )
         else:
             clauses.append("synthetic=%(synthetic)s")
@@ -135,7 +137,8 @@ class Scope:
                         clauses.append(k + "=%(" + k + ")s")
                 if f.q:
                     clauses.append(
-                        "strpos(lower(concat_ws(' ',id,asset,title,source,kind,subject,data::text)),lower(%(q)s))>0"
+                        "(strpos(lower(concat_ws(' ',id,asset,title,source,kind,subject,data::text)),lower(%(q)s))>0 "
+                        "OR asset IN (SELECT asset FROM asset_netbios WHERE strpos(lower(netbios),lower(%(q)s))>0))"
                     )
                 if f.rule:
                     clauses.append(
@@ -145,7 +148,8 @@ class Scope:
                 clauses.extend(["last_seen>=%(start)s", "first_seen<%(end)s"])
                 if f.q:
                     clauses.append(
-                        "strpos(lower(concat_ws(' ',id,asset,title,rule,owner,mitre)),lower(%(q)s))>0"
+                        "(strpos(lower(concat_ws(' ',id,asset,title,rule,owner,mitre)),lower(%(q)s))>0 "
+                        "OR asset IN (SELECT asset FROM asset_netbios WHERE strpos(lower(netbios),lower(%(q)s))>0))"
                     )
                 if f.status == "open":
                     clauses.append("status NOT IN ('closed','false_positive')")
@@ -172,7 +176,10 @@ class Scope:
                 "id,ts,received,asset,site,zone,segment,source,kind,subject,title,priority,quality,synthetic,indexed,data",
                 self.time + " DESC,id",
             ),
-            "asset": ("*", "enabled DESC,criticality,name,id"),
+            "asset": (
+                "*,(SELECT netbios FROM asset_netbios n WHERE n.asset=asset.id) AS netbios",
+                "enabled DESC,criticality,name,id",
+            ),
         }[table]
         args = dict(self.args, limit=limit or self.f.limit, offset=0 if limit else self.f.offset)
         rows = db.execute(
@@ -318,9 +325,11 @@ class Scope:
         if f.source and f.source != src:
             return []
         # State always refers to the latest observation, never a silently filtered reconstruction of the past.
-        where = Scope(self.user, f.model_copy(update={"q": ""})).where("asset") if f.q else self.where("asset")
+        where = (
+            Scope(self.user, f.model_copy(update={"q": ""})).where("asset") if f.q else self.where("asset")
+        )
         match = (
-            " AND strpos(lower(concat_ws(' ',a.id,a.name,a.owner,a.segment,a.os,host(a.address),a.extra::text,a.agent,s.subject,s.data::text)),lower(%(q)s))>0"
+            " AND strpos(lower(concat_ws(' ',a.id,a.name,a.netbios,a.owner,a.segment,a.os,host(a.address),a.extra::text,a.agent,s.subject,s.data::text)),lower(%(q)s))>0"
             if f.q
             else ""
         )
@@ -329,7 +338,7 @@ class Scope:
         )
         rows = db.execute(
             f"""SELECT s.asset,s.source,s.subject,s.ts,s.received,s.event_id,s.quality,s.data,
-            a.name,a.zone,a.segment,a.site,a.expected FROM state s JOIN (SELECT * FROM asset WHERE {where}) a ON s.asset=a.id
+            a.name,a.netbios,a.zone,a.segment,a.site,a.expected FROM state s JOIN (SELECT *,(SELECT netbios FROM asset_netbios n WHERE n.asset=asset.id) AS netbios FROM asset WHERE {where}) a ON s.asset=a.id
             WHERE s.synthetic=%(synthetic)s AND s.source=%(state_source)s AND s.subject LIKE %(pattern)s{match}
             ORDER BY s.ts DESC,s.asset,s.subject LIMIT %(limit)s OFFSET %(offset)s""",
             params,
@@ -342,7 +351,10 @@ class Scope:
 
 
 def bound_asset(db, user, asset_id):
-    asset = db.execute("SELECT * FROM asset WHERE id=%s", (asset_id,)).fetchone()
+    asset = db.execute(
+        "SELECT a.*,n.netbios FROM asset a LEFT JOIN asset_netbios n ON n.asset=a.id WHERE a.id=%s",
+        (asset_id,),
+    ).fetchone()
     if not asset or not user.permitted(asset["site"], asset["zone"]):
         raise HTTPException(404, "Актив не найден")
     return asset

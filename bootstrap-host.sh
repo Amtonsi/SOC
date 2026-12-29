@@ -7,12 +7,14 @@ cd -P -- "$(dirname -- "$0")"
 grep -q 'CentOS Stream release 10' /etc/centos-release
 [[ "$(getenforce)" = Enforcing ]] || { echo 'Требуется SELinux Enforcing.' >&2; exit 2; }
 yes=0
+cache=0
 media=''
 while (($#));do
     case "$1" in
         --yes) yes=1;;
+        --local-cache) cache=1;;
         --offline) shift; media=$(realpath -e -- "$1");;
-        --help|-h) echo 'bootstrap-host.sh [--offline /path/to/offline] [--yes]'; exit 0;;
+        --help|-h) echo 'bootstrap-host.sh [--offline /path/to/offline] [--local-cache] [--yes]'; exit 0;;
         *) echo 'Неизвестный параметр' >&2;exit 1;;
     esac
     shift
@@ -26,6 +28,11 @@ fi
 echo "CentOS Stream 10 · Docker Engine 29.10.2 · Compose 5.8.1"
 echo "Установка пакетов, включение firewalld и запуск Docker с SELinux на выделенном сервере."
 echo "Режим $(if [[ -n "$media" ]];then echo автономный;else echo сетевой;fi)"
+if [[ $cache = 1 ]]; then
+    [[ "$media" = /opt/offline ]] || { echo 'Для автономного кэша нужен --offline /opt/offline.' >&2; exit 2; }
+    echo "Таймер dnf-makecache будет читать проверенный каталог /opt/offline/host на изолированном узле."
+    /usr/bin/python3 -I -B fieldkit/offline_cache.py server verify
+fi
 if [[ $yes = 0 ]]; then
     read -r -p 'Подтвердите действие словом УСТАНОВИТЬ > ' answer
     [[ "$answer" = УСТАНОВИТЬ ]] || exit 1
@@ -80,5 +87,8 @@ if systemctl is-failed --quiet docker.service;then systemctl reset-failed docker
 systemctl enable --now docker
 docker info --format '{{json .SecurityOptions}}' | grep -F 'name=selinux'
 docker compose version
+if [[ $cache = 1 ]]; then
+    /usr/bin/python3 -I -B fieldkit/offline_cache.py server apply
+fi
 [[ "$(getenforce)" = Enforcing ]]
 echo 'Хост подготовлен. Порты SOC откроются только при установке с заданными сетями доступа.'

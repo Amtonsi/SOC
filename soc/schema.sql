@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS asset(
  created timestamptz NOT NULL DEFAULT now(), kind text NOT NULL, os text NOT NULL, owner text NOT NULL, criticality int NOT NULL,
  expected jsonb NOT NULL, extra jsonb NOT NULL, enabled boolean NOT NULL DEFAULT true);
 CREATE INDEX IF NOT EXISTS asset_addr ON asset(site,address);
+-- Read-only observation. It never replaces the inventory alias, enrollment identity or asset ID.
+CREATE TABLE IF NOT EXISTS asset_netbios(
+ asset text PRIMARY KEY REFERENCES asset(id) ON DELETE CASCADE,
+ netbios text NOT NULL CHECK(char_length(netbios) BETWEEN 1 AND 15), scan_at timestamptz NOT NULL);
 CREATE TABLE IF NOT EXISTS api_key(
  digest text PRIMARY KEY, label text UNIQUE NOT NULL, asset text REFERENCES asset, source text NOT NULL,
  expires timestamptz NOT NULL, disabled boolean NOT NULL DEFAULT false);
@@ -84,3 +88,31 @@ CREATE TABLE IF NOT EXISTS mirror_pending(
  id text PRIMARY KEY,created timestamptz DEFAULT now(),next_at timestamptz DEFAULT now(),
  attempts integer DEFAULT 0,payload jsonb NOT NULL);
 CREATE INDEX IF NOT EXISTS mirror_send ON mirror_pending(next_at);
+
+-- Device configuration is transactional. The mounted configuration is the operator's baseline.
+CREATE TABLE IF NOT EXISTS device_binding(
+ asset text PRIMARY KEY REFERENCES asset, family text NOT NULL CHECK(family IN ('syslog','wazuh')),
+ peer text NOT NULL, adapter text NOT NULL, reported text NOT NULL DEFAULT '',
+ model text NOT NULL DEFAULT '', platform text NOT NULL DEFAULT '', profile text NOT NULL DEFAULT '',
+ first_transport text NOT NULL, synthetic boolean NOT NULL DEFAULT false, UNIQUE(family,peer));
+CREATE TABLE IF NOT EXISTS device_change(
+ seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, moment timestamptz NOT NULL DEFAULT clock_timestamp(),
+ actor text NOT NULL, action text NOT NULL, site text NOT NULL, zone text NOT NULL,
+ asset text NOT NULL, name text NOT NULL, origin text NOT NULL, reason text NOT NULL, diff jsonb NOT NULL);
+CREATE INDEX IF NOT EXISTS device_change_scope ON device_change(site,zone,seq DESC);
+CREATE INDEX IF NOT EXISTS device_change_item ON device_change(asset,seq DESC);
+CREATE TABLE IF NOT EXISTS device_seen(
+ login text NOT NULL, seq bigint NOT NULL REFERENCES device_change ON DELETE CASCADE,
+ moment timestamptz NOT NULL DEFAULT clock_timestamp(), PRIMARY KEY(login,seq));
+CREATE TABLE IF NOT EXISTS device_issue(
+ family text NOT NULL, peer text NOT NULL, reason text NOT NULL, last_at timestamptz NOT NULL,
+ PRIMARY KEY(family,peer,reason));
+CREATE TABLE IF NOT EXISTS package_request(
+ name text PRIMARY KEY, login text NOT NULL, site text NOT NULL, zone text NOT NULL,
+ platform text NOT NULL, stage text NOT NULL CHECK(stage IN ('creating','issued','uncertain','declined')),
+ created timestamptz NOT NULL DEFAULT clock_timestamp(), agent text, asset text, address inet,
+ confirmed_at timestamptz);
+CREATE UNIQUE INDEX IF NOT EXISTS package_pending_ip ON package_request(address)
+ WHERE address IS NOT NULL AND stage IN ('creating','uncertain');
+CREATE INDEX IF NOT EXISTS package_state ON package_request(stage,created);
+CREATE UNIQUE INDEX IF NOT EXISTS package_asset ON package_request(asset) WHERE asset IS NOT NULL;

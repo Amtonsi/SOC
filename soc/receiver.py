@@ -2,7 +2,6 @@
 
 import asyncio
 import base64
-import ipaddress
 import json
 import logging
 import os
@@ -10,11 +9,13 @@ import re
 import ssl
 import time
 import uuid
+from contextlib import nullcontext
 from datetime import timedelta
 from pathlib import Path
 
 from .adapters import parse
 from .db import Jsonb, canonical, connect, count, sha
+from .devices import bind_frame, direct_route
 from .ingest import ingest, reject_digest, screen
 from .settings import clean_error, report, site, stamp, utc
 from .spool import Spool, bind_udp, udp_stats
@@ -25,14 +26,7 @@ log = logging.getLogger("receiver")
 
 
 def route(addr, transport):
-    return next(
-        (
-            r
-            for r in site()["syslog_routes"]
-            if r["transport"] == transport and ipaddress.ip_address(addr) in ipaddress.ip_network(r["network"])
-        ),
-        None,
-    )
+    return direct_route(addr, transport)
 
 
 def prepare(packet, r, addr, transport):
@@ -51,7 +45,14 @@ def prepare(packet, r, addr, transport):
             raise ValueError("Relay timestamp")
         uid = frame["id"]
         packet = base64.b64decode(frame["b64"], validate=True)
-    header = {"id": uid, "at": when.isoformat(), "asset": r["asset"], "source": r["source"]}
+    header = {
+        "id": uid,
+        "at": when.isoformat(),
+        "asset": r["asset"],
+        "source": r["source"],
+    }
+    if r.get("automatic"):
+        header.update(automatic=True, profile=r["profile"])
     # A valid relay envelope may contain a permanently undecodable datagram.
     # Put only its digest into the same durable queue before acknowledging it.
     try:
@@ -70,7 +71,11 @@ def prepare(packet, r, addr, transport):
         if s.lstrip().startswith("{"):
             screen(json.loads(s))
     except (ValueError, RecursionError):
-        return dict(header, error="Ошибка кодировки, формата или запрещённое поле", digest=sha(packet))
+        return dict(
+            header,
+            error="Ошибка кодировки, формата или запрещённое поле",
+            digest=sha(packet),
+        )
     return dict(
         header,
         addr=addr,
@@ -85,7 +90,12 @@ def prepare(packet, r, addr, transport):
 def envelope(item):
     """Redacted summary for Wazuh JSON decoder. Raw data stays in the evidence table."""
     e = parse(item["source"], item["raw"], stamp(item["at"]))
-    data = {"kind": e.kind, "device": item["asset"], "id": item["id"], "source": item["source"]}
+    data = {
+        "kind": e.kind,
+        "device": item["asset"],
+        "id": item["id"],
+        "source": item["source"],
+    }
     data.update(
         {
             k: e.data[k]
@@ -117,29 +127,51 @@ def mirror(data):
         mirror.checked = time.monotonic()
 
 
+class Refused(Exception):
+    """Rollback a provisional mapping together with a refused frame."""
+
+
 def deliver(rows):
     missed = 0
     with connect() as db:
-        room = site()["queue_records"] - db.execute("SELECT count(*) AS n FROM mirror_pending").fetchone()["n"]
+        room = (
+            site()["queue_records"] - db.execute("SELECT count(*) AS n FROM mirror_pending").fetchone()["n"]
+        )
         for idx, item in rows:
             received = stamp(item["at"])
             if "error" in item:
                 reject_digest(
-                    db, item["source"], item["error"], item.get("digest") or sha(item["id"]), item["asset"]
+                    db,
+                    item["source"],
+                    item["error"],
+                    item.get("digest") or sha(item["id"]),
+                    item["asset"],
                 )
                 continue
-            result = ingest(
-                db,
-                item["source"],
-                item["asset"],
-                item["raw"],
-                transport="syslog-" + item["transport"],
-                sender=item["peer"],
-                uid=item["id"],
-                received=received,
-                correction=item.get("correction", 0),
-                synthetic=item.get("synthetic", False),
-            )
+            automatic = item.get("automatic", False)
+            try:
+                with db.transaction() if automatic else nullcontext():
+                    if automatic and (reason := bind_frame(db, item)):
+                        reject_digest(db, "syslog", reason, sha(item["raw"]), item["asset"])
+                        continue
+                    result = ingest(
+                        db,
+                        item["source"],
+                        item["asset"],
+                        item["raw"],
+                        transport="syslog-" + item["transport"],
+                        sender=item["peer"],
+                        uid=item["id"],
+                        received=received,
+                        correction=item.get("correction", 0),
+                        synthetic=item.get("synthetic", False),
+                        attribute_flow=not automatic,
+                    )
+                    if automatic and result["status"] not in ("accepted", "duplicate"):
+                        raise Refused
+            except Refused:
+                reject_digest(db, "syslog", "Запись не принята", sha(item["raw"]), item["asset"])
+                continue
             if result["status"] == "accepted" and not item.get("synthetic"):
                 if room > 0:
                     db.execute(
@@ -202,7 +234,15 @@ class Server(asyncio.DatagramProtocol):
     def add(self, buf, r, addr, transport, lossy):
         try:
             item = prepare(buf, r, addr, transport)
-        except (ValueError, KeyError, TypeError, AttributeError, OverflowError, OSError, RecursionError):
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+            OverflowError,
+            OSError,
+            RecursionError,
+        ):
             self.decode_errors += 1
             return None  # Unverified envelope, no ACK.
         if "error" in item:
@@ -306,11 +346,21 @@ async def main():
     try:
         tcp = await asyncio.start_server(server.stream, "0.0.0.0", 5514, limit=LIMIT, backlog=64)
         tls = await asyncio.start_server(
-            server.stream, "0.0.0.0", 6514, ssl=ctx, limit=LIMIT, backlog=64, ssl_handshake_timeout=5
+            server.stream,
+            "0.0.0.0",
+            6514,
+            ssl=ctx,
+            limit=LIMIT,
+            backlog=64,
+            ssl_handshake_timeout=5,
         )
         async with tcp, tls:
             await asyncio.gather(
-                server.send(), server.forwarding(), server.stats(udp), tcp.serve_forever(), tls.serve_forever()
+                server.send(),
+                server.forwarding(),
+                server.stats(udp),
+                tcp.serve_forever(),
+                tls.serve_forever(),
             )
     finally:
         transport.close()

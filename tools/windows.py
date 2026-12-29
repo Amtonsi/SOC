@@ -13,7 +13,64 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "agents/windows"
 
 
-def prepare(args):
+# Only the stock group shipped by the pinned manager is eligible. Custom groups can
+# include private configuration and must never be embedded by this code path.
+XP_GROUP = "default-xp-4.14.12.mg"
+XP_GROUP_SHA256 = "2b3a4ea671f5708e57c5a858c6ea686764f6477bbfa75cf4812952e5c3bb77ef"
+XP_LIMIT = 1024 * 1024
+
+
+def xp_files(payload):
+    """Reproduce OS_TEXT expansion on XP without depending on ReplaceFileW."""
+    invalid = "Ожидается неизменённая группа default из Wazuh Manager 4.14.12"
+    if len(payload) > XP_LIMIT or sha256(payload).hexdigest() != XP_GROUP_SHA256:
+        raise ValueError(invalid)
+    if not payload.startswith(b"#default\n") or any(c in payload for c in (b"\0", b"\x1a", b"\r")):
+        raise ValueError(invalid)
+    parts = {}
+    names = set()
+    pos = len(b"#default\n")
+    while pos < len(payload):
+        header, sep, _ = payload[pos : pos + 160].partition(b"\n")
+        m = re.fullmatch(rb"!([0-9]{1,7}) (ar\.conf|agent\.conf|[A-Za-z0-9_-]{1,80}\.txt)", header)
+        if not sep or not m or len(parts) >= 32:
+            raise ValueError(invalid)
+        name = m[2].decode("ascii")
+        pos += len(header) + 1
+        end = pos + int(m[1])
+        if end > len(payload) or name.lower() in names:
+            raise ValueError(invalid)
+        parts[name] = payload[pos:end].replace(b"\n", b"\r\n")
+        names.add(name.lower())
+        pos = end
+    if not {"ar.conf", "agent.conf"} <= names:
+        raise ValueError(invalid)
+    # Only install the file used by the manager for comparison after all members.
+    parts["merged.mg"] = payload.replace(b"\n", b"\r\n")
+    return parts
+
+
+def xp_install(source, dest):
+    if source is None:
+        return "echo WARNING: No stock XP group. Verify shared configuration manually."
+    if source.is_symlink() or not source.is_file():
+        raise ValueError("Недопустимый комплект группы XP")
+    with source.open("rb") as stream:
+        files = xp_files(stream.read(XP_LIMIT + 1))
+    checks = []
+    copies = [
+        r'if not exist "%DEST%\shared\" mkdir "%DEST%\shared"',
+        r'if not exist "%DEST%\shared\" exit /b 38',
+    ]
+    for name, body in files.items():
+        packaged = "group-" + name
+        (dest / packaged).write_bytes(body)
+        checks.append(f'if not exist "%SRC%{packaged}" exit /b 37')
+        copies.append(rf'copy /y /b "%SRC%{packaged}" "%DEST%\shared\{name}" >nul || exit /b 39')
+    return "\n".join(checks + copies)
+
+
+def prepare(args, *, personal=False):
     server = str(ipaddress.IPv4Address(args.server))
     if not re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{1,63}", args.name):
         raise ValueError("Имя агента")
@@ -30,11 +87,15 @@ def prepare(args):
     expected = next(
         i for i in json.loads((ROOT / "manifests/windows-agents.json").read_bytes()) if i["name"] == name
     )
-    binary = Path(args.media) / name
-    if sha256(binary.read_bytes()).hexdigest() != expected["sha256"]:
-        raise ValueError("Неверная сумма MSI")
-    shutil.copyfile(binary, dest / "agent.msi")
-    shutil.copyfile(args.ca, dest / "soc-ca.pem")
+    if args.media or not personal:
+        binary = Path(args.media) / name
+        if sha256(binary.read_bytes()).hexdigest() != expected["sha256"]:
+            raise ValueError("Неверная сумма MSI")
+        shutil.copyfile(binary, dest / "agent.msi")
+    if not personal:
+        shutil.copyfile(args.ca, dest / "soc-ca.pem")
+    elif args.enrollment_file:
+        raise ValueError("Для индивидуального профиля используется только ключ агента")
     if args.enrollment_file:
         src = Path(args.enrollment_file)
         token = src.read_text().strip()
@@ -105,6 +166,14 @@ def prepare(args):
     <ports all="no">no</ports><processes>no</processes></wodle>
   <active-response><disabled>yes</disabled></active-response>
 </ossec_config>"""
+    if personal:
+        xml = re.sub(
+            r"<enrollment>.*?</enrollment>",
+            "<enrollment><enabled>no</enabled></enrollment>",
+            xml,
+            count=1,
+            flags=re.S,
+        )
     ET.fromstring(xml)
     (dest / "ossec.conf").write_text(xml + "\n", encoding="utf8", newline="\r\n")
     install = (
@@ -117,6 +186,13 @@ def prepare(args):
     if not re.fullmatch("[0-9A-Za-z.-]{1,48}", release):
         raise ValueError("Номер версии")
     install = install.replace("@VERSION@", release).replace("@AGENT@", version)
+    install = install.replace("@PAYLOAD@", "client.keys" if personal else "enrollment.sec")
+    install = install.replace("@TARGET@", "client.keys" if personal else "authd.pass")
+    install = install.replace(
+        "@CA@", "" if personal else r'copy /y "%SRC%soc-ca.pem" "%DEST%\soc-ca.pem" >nul || exit /b 18'
+    )
+    group = getattr(args, "xp_group", None)
+    install = install.replace("@GROUP@", xp_install(Path(group) if group else None, dest) if xp else "")
     (dest / "enroll.cmd").write_text(install, encoding="ascii", newline="\r\n")
     (dest / "SHA256SUMS").write_text(
         "".join(
@@ -141,6 +217,7 @@ def main():
         "--enrollment-file",
         help="Private file only. Omit and supply enrollment.sec separately for public media.",
     )
+    p.add_argument("--xp-group", help="Штатная группа default-xp-4.14.12.mg с сервера SOC, только для XP")
     p.add_argument("--platform", choices=["xp", "win7", "modern"], required=True)
     p.add_argument("--port", type=int, default=1514)
     p.add_argument("--enroll", type=int, default=1515)

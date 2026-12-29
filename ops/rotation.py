@@ -12,7 +12,10 @@ from .snapshot import backup
 GROUPS = {
     "database": (("pgmaint", "soc", "zabbix"), ("db", "soc", "worker", "receiver", "zabbix", "zabbix-web")),
     "registration": (("enrollment",), ("wazuh.manager",)),
-    "manager": (("manager", "agentreader", "wadmin"), ("worker", "wazuh.manager", "wazuh.dashboard")),
+    "manager": (
+        ("manager", "agentreader", "registrar", "wadmin"),
+        ("soc", "worker", "wazuh.manager", "wazuh.dashboard"),
+    ),
     "indexer": (
         ("indexer", "shipper", "dashboard"),
         ("edge", "wazuh.dashboard", "wazuh.indexer", "wazuh.manager", "worker"),

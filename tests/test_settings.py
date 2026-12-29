@@ -6,6 +6,57 @@ from ops.inputs import check_site, template
 
 
 class Settings(unittest.TestCase):
+    def test_xp_processor_is_rendered_from_config_not_treated_as_a_local_fork(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        from ops import checks
+
+        name = "config/legacy-xp.js"
+        with TemporaryDirectory() as tmp:
+            parent = Path(tmp)
+            source = parent / "vendor" / name
+            active = parent / "deployed" / name
+            for f in (source, active):
+                f.parent.mkdir(parents=True)
+            source.write_text("var targetAgents = []; // newer", encoding="utf8")
+            active.write_text('var targetAgents = ["001"];', encoding="utf8")
+            old = dict(defaults={name: "a" * 64}, files={name: checks.sha(active)})
+            with (
+                patch.object(checks, "ROOT", parent / "vendor"),
+                patch.object(checks, "HOME", parent / "deployed"),
+            ):
+                with patch.object(checks, "save") as save:
+                    self.assertEqual(checks.prepare_updates(old, False), {name: "render"})
+                    self.assertEqual(checks.prepare_updates(old, True), {name: "render"})
+                    save.assert_not_called()
+                    self.assertIn("001", active.read_text())
+                    active.write_text("// operator changes", encoding="utf8")
+                    with self.assertRaisesRegex(ValueError, "legacy-xp.js"):
+                        checks.prepare_updates(old, False)
+                    save.assert_not_called()
+
+    def test_migration_only_sends_previous_routing_settings_over_stdin(self):
+        import json
+        from unittest.mock import patch
+
+        from ops import checks
+
+        c = template()
+        del c["onboarding"]
+        c.update(notify={"url": "local-test-url"}, admin="old-operator")
+        with patch.object(checks, "dc") as dc:
+            checks.setup("migrate", previous_site=c)
+            self.assertIn("--previous-intake", dc.call_args.args)
+            data = json.loads(dc.call_args.kwargs["stdin"])
+            self.assertEqual(set(data), {"source_ip", "source_networks", "syslog_routes", "sources", "ports"})
+            self.assertNotIn("local-test-url", str(dc.call_args))
+            self.assertNotIn("old-operator", str(dc.call_args))
+            checks.setup("initialize")
+            self.assertNotIn("--previous-intake", dc.call_args.args)
+            self.assertIsNone(dc.call_args.kwargs.get("stdin"))
+
     def test_label_types_and_reserved_sources_rejected(self):
         c = template()
         check_site(c, host=False)

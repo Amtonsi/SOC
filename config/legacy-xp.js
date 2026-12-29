@@ -1,7 +1,7 @@
 // Filebeat 7.10 script processor.
 // Input MUST use ISO-8859-1 so every original byte remains recoverable.
 // Valid UTF-8 is decoded unchanged. CP1251 fallback is restricted to
-// classic WinEvtLog records from the explicitly registered XP agent.
+// classic WinEvtLog records with an explicit XP ID or SOC-issued XP manager name.
 var targetAgents = [];
 function register(params) { targetAgents = params.ids || []; }
 
@@ -67,7 +67,9 @@ function normalizeMessage(raw) {
         var record;
         try { record = JSON.parse(raw); }
         catch (notJson) { return utf8(raw, true); }
-        if (!record.agent || targetAgents.indexOf(record.agent.id) < 0 || record.location !== "WinEvtLog") {
+        // This marker selects a decoder only. The SOC inventory still binds the manager-issued ID.
+        var issuedXP = record.agent && /^socxp-[0-9a-f]{12}-[A-Za-z0-9][A-Za-z0-9_.-]{1,44}$/.test(record.agent.name);
+        if (!record.agent || (!issuedXP && targetAgents.indexOf(record.agent.id) < 0) || record.location !== "WinEvtLog") {
             // Retain the ordinary UTF-8 replacement behavior for other sources.
             return utf8(raw, true);
         }
@@ -109,5 +111,9 @@ function test() {
     check(utf8('\xc0\xaf', true) === '\ufffd\ufffd', "reject overlong UTF8");
     var other = legacy.replace('"001"', '"002"');
     check(JSON.parse(normalizeMessage(other)).full_log.indexOf('\ufffd') >= 0, "fallback restricted to XP");
+    var issued = other.replace('"002"', '"002","name":"socxp-34d2150a7d19-ARM-5"');
+    check(JSON.parse(normalizeMessage(issued)).full_log === '\u041f\u0440\u0438\u0432\u0435\u0442', "server XP package");
+    check(JSON.parse(normalizeMessage(issued.replace("WinEvtLog", "other"))).full_log.indexOf('\ufffd') >= 0, "WinEvtLog only");
+    check(JSON.parse(normalizeMessage(issued.replace("socxp-", "soc-"))).full_log.indexOf('\ufffd') >= 0, "unrelated identity");
     targetAgents = original;
 }

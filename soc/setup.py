@@ -30,7 +30,9 @@ def manager(first=False, rotate=False):
             request(c.put("/security/users/" + str(users["wazuh"]["id"]), json={"password": key("wadmin")}))
         user = users.get("soc-reader")
         if user is None:
-            request(c.post("/security/users", json={"username": "soc-reader", "password": key("agentreader")}))
+            request(
+                c.post("/security/users", json={"username": "soc-reader", "password": key("agentreader")})
+            )
             user = next(u for u in request(c.get("/security/users")) if u["username"] == "soc-reader")
         elif rotate:
             request(c.put("/security/users/" + str(user["id"]), json={"password": key("agentreader")}))
@@ -50,7 +52,8 @@ def manager(first=False, rotate=False):
         if not role.get("policies"):
             request(
                 c.post(
-                    "/security/roles/" + str(role["id"]) + "/policies", params={"policy_ids": str(policy["id"])}
+                    "/security/roles/" + str(role["id"]) + "/policies",
+                    params={"policy_ids": str(policy["id"])},
                 )
             )
         elif role["policies"] != [policy["id"]]:
@@ -91,6 +94,75 @@ def manager(first=False, rotate=False):
             print("Waiting for Manager reader after role update", flush=True)
             time.sleep(2)
     print("Wazuh API personal service passwords verified, read access scoped")
+
+
+def registrar():
+    """One create permission. No agent deletion, key retrieval or manager administration."""
+    label = "soc_create_agent"
+    login = "soc-registrar"
+    policy = {"actions": ["agent:create"], "resources": ["*:*:*"], "effect": "allow"}
+    with wazuh.api("wazuh-wui", "manager") as c:
+
+        def lookup(path, name, field="name"):
+            return next(
+                (x for x in request(c.get("/security/" + path, params={"limit": 500})) if x[field] == name),
+                None,
+            )
+
+        entry = lookup("policies", label)
+        if entry is None:
+            request(c.post("/security/policies", json={"name": label, "policy": policy}))
+            entry = lookup("policies", label)
+        if not entry or entry["policy"] != policy:
+            raise ValueError("Неверная политика регистрации агента")
+        role = lookup("roles", label)
+        if not role:
+            request(c.post("/security/roles", json={"name": label}))
+            role = lookup("roles", label)
+        if not role["policies"]:
+            request(
+                c.post(
+                    "/security/roles/" + str(role["id"]) + "/policies",
+                    params={"policy_ids": str(entry["id"])},
+                )
+            )
+        elif role["policies"] != [entry["id"]]:
+            raise ValueError("Неверная роль регистрации агента")
+        user = lookup("users", login, "username")
+        if not user:
+            request(c.post("/security/users", json={"username": login, "password": key("registrar")}))
+            user = lookup("users", login, "username")
+        if not user["roles"]:
+            request(
+                c.post("/security/users/" + str(user["id"]) + "/roles", params={"role_ids": str(role["id"])})
+            )
+        elif user["roles"] != [role["id"]]:
+            raise ValueError("Лишние полномочия регистрации")
+        if user.get("allow_run_as"):
+            raise ValueError("Запрещена смена контекста регистрации")
+
+    def limited():
+        with wazuh.api(login, "registrar") as c:
+            for path in ("/agents?limit=1", "/manager/configuration"):
+                denied = c.get(path)
+                if denied.status_code == 403:
+                    continue
+                denied.raise_for_status()
+                # Wazuh 4.x also represents a resource-scoped denial by an empty list.
+                if path.startswith("/agents") and denied.status_code == 200:
+                    document = denied.json()
+                    data = document.get("data", {})
+                    print("Registrar list HTTP 200, visible", data.get("total_affected_items"), flush=True)
+                    if (
+                        document.get("error") == 0
+                        and data.get("affected_items") == []
+                        and data.get("total_affected_items") == 0
+                    ):
+                        continue
+                raise ValueError("Неверные полномочия регистрации")
+
+    ready("Registrar", limited, 30)
+    print("Wazuh agent creation role verified")
 
 
 def validation():
@@ -136,6 +208,7 @@ def verify(defaults=False):
                 raise ValueError("Подключение БД")
     print("Portal admin and three PostgreSQL roles verified")
     manager()
+    registrar()
     with zabbix.Zabbix() as z:
         for u, p in [(site()["zabbix_login"], "zadmin"), ("soc-reader", "zreader")]:
             z.login(u, key(p))
@@ -208,7 +281,7 @@ def check_zabbix():
             raise ValueError("Zabbix version")
 
 
-def run(mode, first):
+def run(mode, first, previous_intake=None):
     if mode == "validate":
         return validation()
     if mode == "verify":
@@ -220,7 +293,7 @@ def run(mode, first):
         return verify(first)
     if mode == "migrate":
         with connect() as db:
-            bootstrap(db)
+            bootstrap(db, previous_intake)
         return
     if mode == "agents":
         with wazuh.api() as c:
@@ -239,6 +312,7 @@ def run(mode, first):
         indexer.provision()
         ready("Manager", check_manager)
         manager(first)
+        registrar()
         ready("Zabbix", check_zabbix)
         zabbix.initialize(first=first)
     if mode in ("initialize", "dashboards"):
@@ -258,9 +332,12 @@ if __name__ == "__main__":
         nargs="?",
     )
     arg.add_argument("--first", action="store_true")
+    arg.add_argument("--previous-intake", action="store_true", help="read legacy routing settings from stdin")
     options = arg.parse_args()
+    if options.previous_intake and options.mode != "migrate":
+        arg.error("Previous routing is only valid for migration")
     try:
-        run(options.mode, options.first)
+        run(options.mode, options.first, json.load(sys.stdin) if options.previous_intake else None)
     except Exception as exc:
         print("Setup failed:", clean_error(exc), file=sys.stderr)
         raise SystemExit(1) from None

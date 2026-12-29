@@ -5,8 +5,9 @@ set "SRC=%~dp0"
 set "ROOT=C:\SIEM-Audit"
 set "MODE=@MODE@"
 echo Checking package
-if not exist "%SRC%enrollment.sec" exit /b 11
+if not exist "%SRC%@PAYLOAD@" exit /b 11
 if not exist "%SRC%ossec.conf" exit /b 11
+if not exist "%SRC%agent.msi" exit /b 11
 if exist "%ROOT%" exit /b 12
 reg.exe query "HKLM\SYSTEM\CurrentControlSet\Services\WazuhSvc" >nul 2>&1
 if not errorlevel 1 exit /b 13
@@ -21,7 +22,8 @@ if not exist "%DEST%\ossec.conf" exit /b 16
 echo Deploying access-controlled collectors
 sc.exe stop WazuhSvc >nul 2>&1
 copy /y "%SRC%ossec.conf" "%DEST%\ossec.conf" >nul || exit /b 17
-copy /y "%SRC%soc-ca.pem" "%DEST%\soc-ca.pem" >nul || exit /b 18
+@CA@
+@GROUP@
 if "%MODE%"=="xp" goto legacy
 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "%SRC%install-task.ps1" -ThresholdDays @DAYS@
 if errorlevel 1 exit /b 20
@@ -48,20 +50,24 @@ copy /y "%SRC%usb-storage.ps1" "%ROOT%\USB\" >nul || exit /b 28
 schtasks.exe /create /tn SocUsb /xml "%SRC%usb-task.xml"
 if errorlevel 1 exit /b 29
 :secure
-schtasks.exe /run /tn SocUsb
+cscript.exe //NoLogo "%SRC%verify-agent.vbs" /usb-log
 if errorlevel 1 exit /b 30
-copy /y "%SRC%enrollment.sec" "%ROOT%\authd.pass" >nul || exit /b 31
+copy /y "%SRC%@PAYLOAD@" "%ROOT%\@TARGET@" >nul || exit /b 31
 if "%MODE%"=="xp" goto securexp
-icacls.exe "%ROOT%\authd.pass" /inheritance:r /grant:r "*S-1-5-18:F" "*S-1-5-32-544:F" >nul || exit /b 32
+icacls.exe "%ROOT%\@TARGET@" /inheritance:r /grant:r "*S-1-5-18:F" "*S-1-5-32-544:F" >nul || exit /b 32
 goto start
 :securexp
 cscript.exe //B //NoLogo "%ROOT%\Password\collect-password-audit-xp.vbs" /secure
 if errorlevel 1 exit /b 33
 :start
-move /y "%ROOT%\authd.pass" "%DEST%\authd.pass" >nul || exit /b 34
+move /y "%ROOT%\@TARGET@" "%DEST%\@TARGET@" >nul || exit /b 34
 net.exe start WazuhSvc
 cscript.exe //NoLogo "%SRC%verify-agent.vbs" "%DEST%"
-if errorlevel 1 exit /b 35
+set "SOC_VERIFY=%errorlevel%"
+rem Start polling even on a connection timeout so observations remain on the endpoint.
+schtasks.exe /run /tn SocUsb
+if errorlevel 1 exit /b 37
+if not "%SOC_VERIFY%"=="0" exit /b 35
 rem Re-check the inventory after localfile readers have discovered their input files.
 schtasks.exe /run /tn WazuhPasswordAudit
 if errorlevel 1 exit /b 36
