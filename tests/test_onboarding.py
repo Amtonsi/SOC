@@ -13,7 +13,6 @@ from tests.test_access import Access as _Access
 
 IOS = "<189>Dec 29 10:15:43 sw-lab %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to up"
 ASA = "<166>Dec 29 10:15:43 fw-lab %ASA-4-106023: Deny tcp src inside:192.0.2.71/3412 dst outside:198.51.100.1/443"
-SYS = "<134>1 2026-12-29T01:03:00Z sw-lab system 101 LINK - Interface state changed"
 account = _Access.account
 del _Access
 
@@ -46,6 +45,10 @@ class Automatic(Portal):
 
     def changes(self, aid, c=None, **params):
         return self.check((c or self.c).get("/api/changes", params=dict(asset=aid, **params)))
+
+    def syslog_message(self, offset=0):
+        stamp = self.time(offset).replace("+00:00", "Z")
+        return f"<134>1 {stamp} sw-lab system 101 LINK - Interface state changed"
 
     def test_first_switch_frame_creates_once_and_is_searchable_after_batch_replay(self):
         item = self.packet(65)
@@ -121,13 +124,11 @@ class Automatic(Portal):
     def test_generic_upgrade_and_hostname_conflict_do_not_overwrite_reviewed_fields(
         self,
     ):
-        aid = self.send_packet(75, SYS, "tcp")
+        aid = self.send_packet(75, self.syslog_message(), "tcp")
         rec = self.check(self.c.get("/api/assets/" + aid))
         self.assertEqual(rec["kind"], "Сетевое устройство")
-        self.assertEqual(
-            self.dashboard(asset=aid, synthetic="false")["events"][0]["kind"],
-            "network.syslog",
-        )
+        events = self.dashboard(asset=aid, synthetic="false")["events"]
+        self.assertEqual([e["kind"] for e in events], ["network.syslog"])
         self.send_packet(75, IOS)
         self.assertEqual(self.check(self.c.get("/api/assets/" + aid))["kind"], "Коммутатор")
         self.send_packet(75, ASA)
@@ -137,9 +138,26 @@ class Automatic(Portal):
         self.assertEqual(self.changes(aid)["items"][0]["action"], "syslog.conflict")
         self.assertEqual(len(self.dashboard(asset=aid, synthetic="false")["events"]), 2)
 
+    def test_late_syslog_keeps_distinct_event_and_receipt_windows(self):
+        # A syslog asset persists for its peer across test methods in this private DB.
+        host = 126
+        aid = self.send_packet(host, self.syslog_message(-30 * 3600), "tcp")
+
+        def kinds(**filters):
+            events = self.dashboard(asset=aid, synthetic="false", **filters)["events"]
+            return [e["kind"] for e in events]
+
+        self.assertEqual(kinds(), [])
+        self.assertEqual(kinds(hours=48), ["network.syslog"])
+        self.assertEqual(kinds(clock="receipt"), ["network.syslog"])
+        self.assertEqual(self.send_packet(host, self.syslog_message(), "tcp"), aid)
+        self.assertEqual(kinds(), ["network.syslog"])
+        self.assertEqual(kinds(clock="receipt"), ["network.syslog"] * 2)
+
     def test_more_specific_second_message_enriches_a_generic_syslog_source_once(self):
-        aid = self.send_packet(78, SYS)
-        announcement = SYS.replace("Interface state changed", "MSTP instance 0 changed")
+        message = self.syslog_message()
+        aid = self.send_packet(78, message)
+        announcement = message.replace("Interface state changed", "MSTP instance 0 changed")
         self.send_packet(78, announcement)
         self.send_packet(78, announcement)
         details = self.check(self.c.get("/api/assets/" + aid))
@@ -150,11 +168,11 @@ class Automatic(Portal):
             changes[0]["diff"],
             [{"path": "/asset/kind", "before": "Сетевое устройство", "after": "Коммутатор"}],
         )
-        self.send_packet(78, SYS.replace("Interface state changed", "FortiOS policy updated"))
+        self.send_packet(78, message.replace("Interface state changed", "FortiOS policy updated"))
         self.assertEqual(self.check(self.c.get("/api/assets/" + aid))["kind"], "Коммутатор")
 
     def test_utf8_bom_is_allowed_at_the_start_of_an_ietf_message_only(self):
-        msg = SYS.replace("Interface state changed", "\ufeffСостояние порта изменилось")
+        msg = self.syslog_message().replace("Interface state changed", "\ufeffСостояние порта изменилось")
         aid = self.send_packet(79, msg)
         self.assertEqual(self.check(self.c.get("/api/assets/" + aid))["binding"]["reported"], "sw-lab")
         for bad in (msg.replace("порта", "по\ufeffрта"), msg.replace("sw-lab", "sw-\ufefflab")):

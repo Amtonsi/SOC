@@ -27277,7 +27277,7 @@ class ArchiveIdentity(Portal):
             self.assertEqual(send(more), &quot;accepted&quot;)
             self.assertEqual(send(more), &quot;duplicate&quot;)
             db.rollback()
-</pre></div></details><details data-path="tests/test_backup_readiness.py" id="file-85f5244096cfe47"><summary>tests/test_backup_readiness.py <small>UTF-8 · 95 строк · 3758 Б</small></summary><div><p>Проверка готовности до миграции и обязательной задачи NetBIOS после неё.</p><p class="digest">SHA-256 849cac3f9406ca196643bd95fc04001e60b510b815fc962f959e15ec662b6376</p><pre tabindex="0">&quot;&quot;&quot;Exercise the cold-copy boundary before a worker image has been replaced.&quot;&quot;&quot;
+</pre></div></details><details data-path="tests/test_backup_readiness.py" id="file-85f5244096cfe47"><summary>tests/test_backup_readiness.py <small>UTF-8 · 108 строк · 4552 Б</small></summary><div><p>Проверка готовности до миграции и обязательной задачи NetBIOS после неё.</p><p class="digest">SHA-256 9eb1f2e06b66e93e3433c7b6f5398635f7b1fba8f411714f603a8773f9fe921d</p><pre tabindex="0">&quot;&quot;&quot;Exercise the cold-copy boundary before a worker image has been replaced.&quot;&quot;&quot;
 
 import contextlib
 import datetime as dt
@@ -27286,6 +27286,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from ops import checks, snapshot
@@ -27318,6 +27319,11 @@ class BackupReadiness(unittest.TestCase):
             stack.enter_context(patch.object(snapshot, name, return_value=value))
         # The host installer syncs a read-only descriptor on Linux. The test also runs on Windows.
         stack.enter_context(patch.object(snapshot.os, &quot;fsync&quot;))
+        # Model the destination volume independently from the isolated runner&#x27;s 64 MiB /tmp.
+        # du above reports 128 bytes. Exercise the exact reserve boundary on the successful path.
+        fs = stack.enter_context(patch.object(snapshot, &quot;shutil&quot;, wraps=snapshot.shutil))
+        self.volume = SimpleNamespace(free=128 + 256 * 2**20)
+        fs.disk_usage.return_value = self.volume
         services = {name: {&quot;State&quot;: &quot;running&quot;} for name in checks.SERVICES}
         stack.enter_context(patch.object(checks, &quot;running&quot;, return_value=services))
         stack.enter_context(patch.object(checks.time, &quot;monotonic&quot;, side_effect=[0, 361] * 6))
@@ -27353,6 +27359,13 @@ class BackupReadiness(unittest.TestCase):
 
     def test_015_cold_backup_precedes_the_first_netbios_worker(self):
         self.assertTrue(self.copy_before_update(&quot;0.1.5&quot;).is_file())
+
+    def test_one_byte_short_of_the_reserve_does_not_stop_services(self):
+        self.volume.free -= 1
+        with self.assertRaisesRegex(ValueError, &quot;Недостаточно места для резервирования&quot;):
+            self.copy_before_update(&quot;0.1.5&quot;)
+        snapshot.dc.assert_not_called()
+        self.assertEqual(list(self.out.iterdir()), [])
 
     def test_older_worker_still_requires_existing_jobs(self):
         del self.jobs[&quot;indexer&quot;]
@@ -27824,7 +27837,7 @@ class Notifications(Portal):
         self.assertEqual(self.calls, [self.calls[0]] * 2)
         self.assertEqual(notices()[&quot;sent&quot;], 0)
         self.assertEqual(len(self.calls), 2)
-</pre></div></details><details data-path="tests/test_onboarding.py" id="file-feae2c49b945d81"><summary>tests/test_onboarding.py <small>UTF-8 · 638 строк · 30253 Б</small></summary><div><p>Независимость рабочих данных от тестовых, конкурентная регистрация и видимость истории.</p><p class="digest">SHA-256 178b9036cb9c2ffae95a24053eedc20817f6b58f29fc808c2f58a2963da5f7cc</p><pre tabindex="0">&quot;&quot;&quot;Public discovery, server configuration and personal review history on the isolated QA DB.&quot;&quot;&quot;
+</pre></div></details><details data-path="tests/test_onboarding.py" id="file-feae2c49b945d81"><summary>tests/test_onboarding.py <small>UTF-8 · 656 строк · 31240 Б</small></summary><div><p>Независимость рабочих данных от тестовых, конкурентная регистрация и видимость истории.</p><p class="digest">SHA-256 b0dce3413d40d3753a232e95be2d4b5377f0368eaaa932c3320fa5ad1e48f380</p><pre tabindex="0">&quot;&quot;&quot;Public discovery, server configuration and personal review history on the isolated QA DB.&quot;&quot;&quot;
 
 import json
 import unittest
@@ -27839,7 +27852,6 @@ from tests.test_access import Access as _Access
 
 IOS = &quot;&lt;189&gt;Dec 29 10:15:43 sw-lab %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to up&quot;
 ASA = &quot;&lt;166&gt;Dec 29 10:15:43 fw-lab %ASA-4-106023: Deny tcp src inside:192.0.2.71/3412 dst outside:198.51.100.1/443&quot;
-SYS = &quot;&lt;134&gt;1 2026-12-29T01:03:00Z sw-lab system 101 LINK - Interface state changed&quot;
 account = _Access.account
 del _Access
 
@@ -27872,6 +27884,10 @@ class Automatic(Portal):
 
     def changes(self, aid, c=None, **params):
         return self.check((c or self.c).get(&quot;/api/changes&quot;, params=dict(asset=aid, **params)))
+
+    def syslog_message(self, offset=0):
+        stamp = self.time(offset).replace(&quot;+00:00&quot;, &quot;Z&quot;)
+        return f&quot;&lt;134&gt;1 {stamp} sw-lab system 101 LINK - Interface state changed&quot;
 
     def test_first_switch_frame_creates_once_and_is_searchable_after_batch_replay(self):
         item = self.packet(65)
@@ -27947,13 +27963,11 @@ class Automatic(Portal):
     def test_generic_upgrade_and_hostname_conflict_do_not_overwrite_reviewed_fields(
         self,
     ):
-        aid = self.send_packet(75, SYS, &quot;tcp&quot;)
+        aid = self.send_packet(75, self.syslog_message(), &quot;tcp&quot;)
         rec = self.check(self.c.get(&quot;/api/assets/&quot; + aid))
         self.assertEqual(rec[&quot;kind&quot;], &quot;Сетевое устройство&quot;)
-        self.assertEqual(
-            self.dashboard(asset=aid, synthetic=&quot;false&quot;)[&quot;events&quot;][0][&quot;kind&quot;],
-            &quot;network.syslog&quot;,
-        )
+        events = self.dashboard(asset=aid, synthetic=&quot;false&quot;)[&quot;events&quot;]
+        self.assertEqual([e[&quot;kind&quot;] for e in events], [&quot;network.syslog&quot;])
         self.send_packet(75, IOS)
         self.assertEqual(self.check(self.c.get(&quot;/api/assets/&quot; + aid))[&quot;kind&quot;], &quot;Коммутатор&quot;)
         self.send_packet(75, ASA)
@@ -27963,9 +27977,26 @@ class Automatic(Portal):
         self.assertEqual(self.changes(aid)[&quot;items&quot;][0][&quot;action&quot;], &quot;syslog.conflict&quot;)
         self.assertEqual(len(self.dashboard(asset=aid, synthetic=&quot;false&quot;)[&quot;events&quot;]), 2)
 
+    def test_late_syslog_keeps_distinct_event_and_receipt_windows(self):
+        # A syslog asset persists for its peer across test methods in this private DB.
+        host = 126
+        aid = self.send_packet(host, self.syslog_message(-30 * 3600), &quot;tcp&quot;)
+
+        def kinds(**filters):
+            events = self.dashboard(asset=aid, synthetic=&quot;false&quot;, **filters)[&quot;events&quot;]
+            return [e[&quot;kind&quot;] for e in events]
+
+        self.assertEqual(kinds(), [])
+        self.assertEqual(kinds(hours=48), [&quot;network.syslog&quot;])
+        self.assertEqual(kinds(clock=&quot;receipt&quot;), [&quot;network.syslog&quot;])
+        self.assertEqual(self.send_packet(host, self.syslog_message(), &quot;tcp&quot;), aid)
+        self.assertEqual(kinds(), [&quot;network.syslog&quot;])
+        self.assertEqual(kinds(clock=&quot;receipt&quot;), [&quot;network.syslog&quot;] * 2)
+
     def test_more_specific_second_message_enriches_a_generic_syslog_source_once(self):
-        aid = self.send_packet(78, SYS)
-        announcement = SYS.replace(&quot;Interface state changed&quot;, &quot;MSTP instance 0 changed&quot;)
+        message = self.syslog_message()
+        aid = self.send_packet(78, message)
+        announcement = message.replace(&quot;Interface state changed&quot;, &quot;MSTP instance 0 changed&quot;)
         self.send_packet(78, announcement)
         self.send_packet(78, announcement)
         details = self.check(self.c.get(&quot;/api/assets/&quot; + aid))
@@ -27976,11 +28007,11 @@ class Automatic(Portal):
             changes[0][&quot;diff&quot;],
             [{&quot;path&quot;: &quot;/asset/kind&quot;, &quot;before&quot;: &quot;Сетевое устройство&quot;, &quot;after&quot;: &quot;Коммутатор&quot;}],
         )
-        self.send_packet(78, SYS.replace(&quot;Interface state changed&quot;, &quot;FortiOS policy updated&quot;))
+        self.send_packet(78, message.replace(&quot;Interface state changed&quot;, &quot;FortiOS policy updated&quot;))
         self.assertEqual(self.check(self.c.get(&quot;/api/assets/&quot; + aid))[&quot;kind&quot;], &quot;Коммутатор&quot;)
 
     def test_utf8_bom_is_allowed_at_the_start_of_an_ietf_message_only(self):
-        msg = SYS.replace(&quot;Interface state changed&quot;, &quot;\ufeffСостояние порта изменилось&quot;)
+        msg = self.syslog_message().replace(&quot;Interface state changed&quot;, &quot;\ufeffСостояние порта изменилось&quot;)
         aid = self.send_packet(79, msg)
         self.assertEqual(self.check(self.c.get(&quot;/api/assets/&quot; + aid))[&quot;binding&quot;][&quot;reported&quot;], &quot;sw-lab&quot;)
         for bad in (msg.replace(&quot;порта&quot;, &quot;по\ufeffрта&quot;), msg.replace(&quot;sw-lab&quot;, &quot;sw-\ufefflab&quot;)):

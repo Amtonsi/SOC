@@ -1,6 +1,6 @@
 {
   "current": "0.1.6",
-  "current_sha256": "5510aeb4247d20c2387731776e6d0c75d1917c3df09b683c812cea6d618b75a2",
+  "current_sha256": "945f5f8c38e6a202594c9094596bfda257d28dc872ed8e8c2c739fed3a01aa32",
   "archives": [
     {
       "revision": "0.1.0",
@@ -145,6 +145,24 @@
       "sha256": "eae8520d649e30068c8543263c5c0506d39d1094b9b5d466fc3cc689afd90d83",
       "files": 233,
       "bytes": 5089688
+    },
+    {
+      "revision": "0.1.6-k",
+      "version": "0.1.6",
+      "category": "development",
+      "path": "development/0.1.6-k/SOC-0.1.6.tar.gz",
+      "sha256": "5510aeb4247d20c2387731776e6d0c75d1917c3df09b683c812cea6d618b75a2",
+      "files": 235,
+      "bytes": 5110168
+    },
+    {
+      "revision": "0.1.6-l",
+      "version": "0.1.6",
+      "category": "development",
+      "path": "development/0.1.6-l/SOC-0.1.6.tar.gz",
+      "sha256": "e6c68d278cba06d18d5833623e1241fda5dd0fa0e5650fcd9a61a0a1d183c9f5",
+      "files": 235,
+      "bytes": 5110168
     }
   ]
 }

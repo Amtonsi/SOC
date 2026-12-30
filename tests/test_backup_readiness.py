@@ -7,6 +7,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from ops import checks, snapshot
@@ -39,6 +40,11 @@ class BackupReadiness(unittest.TestCase):
             stack.enter_context(patch.object(snapshot, name, return_value=value))
         # The host installer syncs a read-only descriptor on Linux. The test also runs on Windows.
         stack.enter_context(patch.object(snapshot.os, "fsync"))
+        # Model the destination volume independently from the isolated runner's 64 MiB /tmp.
+        # du above reports 128 bytes. Exercise the exact reserve boundary on the successful path.
+        fs = stack.enter_context(patch.object(snapshot, "shutil", wraps=snapshot.shutil))
+        self.volume = SimpleNamespace(free=128 + 256 * 2**20)
+        fs.disk_usage.return_value = self.volume
         services = {name: {"State": "running"} for name in checks.SERVICES}
         stack.enter_context(patch.object(checks, "running", return_value=services))
         stack.enter_context(patch.object(checks.time, "monotonic", side_effect=[0, 361] * 6))
@@ -74,6 +80,13 @@ class BackupReadiness(unittest.TestCase):
 
     def test_015_cold_backup_precedes_the_first_netbios_worker(self):
         self.assertTrue(self.copy_before_update("0.1.5").is_file())
+
+    def test_one_byte_short_of_the_reserve_does_not_stop_services(self):
+        self.volume.free -= 1
+        with self.assertRaisesRegex(ValueError, "Недостаточно места для резервирования"):
+            self.copy_before_update("0.1.5")
+        snapshot.dc.assert_not_called()
+        self.assertEqual(list(self.out.iterdir()), [])
 
     def test_older_worker_still_requires_existing_jobs(self):
         del self.jobs["indexer"]
