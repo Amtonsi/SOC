@@ -192,11 +192,13 @@ def summary(rows):
     )
 
 
-def trial(frozen=None, dialogue=False, shift=False):
+def trial(frozen=None, dialogue=False, shift=False, handover=False):
     rows = []
     for name, data, pairs, changes in scenarios():
-        if dialogue or shift:
-            if shift:
+        if dialogue or shift or handover:
+            if handover:
+                from handover import TURNS
+            elif shift:
                 from shift import TURNS
             else:
                 from dialogue import TURNS
@@ -232,7 +234,7 @@ def trial(frozen=None, dialogue=False, shift=False):
             )
             rows.append(record)
     require(
-        len(rows) == (60 if shift else 24 if dialogue else 80) and (frozen is None or frozen == rows),
+        len(rows) == (60 if shift or handover else 24 if dialogue else 80) and (frozen is None or frozen == rows),
         "Scenario list or recorded run changed",
     )
     return rows
@@ -257,6 +259,7 @@ def main():
     cli.add_argument("--save", type=Path, help="Optional new JSON file outside the source folder")
     group = cli.add_mutually_exclusive_group()
     group.add_argument("--shift", action="store_true", help="Use 60 questions from a synthetic SOC shift")
+    group.add_argument("--handover", action="store_true", help="Use a separate 60-question handover exercise")
     group.add_argument("--dialogue", action="store_true", help="Use 24 different follow-up questions")
     args = cli.parse_args()
     if args.live:
@@ -278,7 +281,7 @@ def main():
             and set(catalog["rules"]) == set(CARDS),
             "Wrong service",
         )
-        report = envelope(trial(dialogue=args.dialogue, shift=args.shift))
+        report = envelope(trial(dialogue=args.dialogue, shift=args.shift, handover=args.handover))
         report["utc"] = start
         if args.save:
             with target.open("x", encoding="utf-8", newline="\n") as out:
@@ -289,7 +292,7 @@ def main():
         report = json.loads(args.verify.read_bytes())
         require(datetime.fromisoformat(report["utc"]).tzinfo == timezone.utc, "UTC required")
         require(
-            {**envelope(trial(report["rows"], dialogue=args.dialogue, shift=args.shift)), "utc": report["utc"]} == report,
+            {**envelope(trial(report["rows"], dialogue=args.dialogue, shift=args.shift, handover=args.handover)), "utc": report["utc"]} == report,
             "Different results",
         )
     print(report["summary"])

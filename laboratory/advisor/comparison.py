@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from pins import BASE, PIN, require
-from policy import answer
+from score import answer
 import score
 
 

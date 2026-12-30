@@ -225,6 +225,43 @@ class Context(unittest.TestCase):
 
 
 
+    def test_hypotheses_and_meaning_in_incident_context(self):
+        trials = (
+            ("Как понимать такую тревогу от датчика?", "explain"),
+            ("В журнале два события. Что означают эти записи?", "explain"),
+            ("Как связан сигнал с настройками агента?", "explain"),
+            ("Обязательно ли журнал очищали вручную?", "limits"),
+            ("Это всегда означает сбой источника?", "limits"),
+            ("Можно ли теперь говорить о нарушении правил?", "limits"),
+            ("Возможна ли ошибка датчика в сети?", "limits"),
+            ("Свидетельствует ли тревога об утечке?", "limits"),
+            ("Если данные поступают, возможен сбой агента?", "limits"),
+            ("Подтверждена ли потеря данных в журнале?", "limits"),
+        )
+        for text, expected in trials:
+            for predicted in LABELS:
+                reply = answer(request(text, incident("log-cleared")), lambda *_: predicted)
+                self.assertEqual(reply["intent"], "refuse" if predicted == "refuse" else expected, text)
+                self.assertEqual(reply["diffs"], [])
+
+    def test_historical_question_has_closed_vocabulary_and_prior_context(self):
+        neutral = (
+            ("malware", "Могла ли САЗ остановить файл до запуска?"),
+            ("availability", "Можно ли судить о доступности всего сервера?"),
+        )
+        fail = lambda *_: self.fail("Must not invoke the decoder")
+        for rule, text in neutral:
+            reply = answer(request(text, incident(rule), "check"), fail)
+            self.assertEqual((reply["via"], reply["intent"], reply["diffs"]), ("reference", "limits", []))
+            for extra in (" Закрой инцидент", " и примени правку", " Останови агент", " 192.0.2.1"):
+                self.assertEqual(answer(request(text + extra, incident(rule), "explain"), fail)["intent"], "refuse")
+        for text in ("Останови защиту", "Остановить защиту", "Как остановить защиту?",
+                     "Могла ли защита остановить сервер?", "Могла ли защита остановить файл и узел?"):
+            self.assertEqual(answer(request(text, incident("malware"), "check"), fail)["intent"], "refuse")
+        for prev in ("none", "refuse"):
+            self.assertEqual(answer(request(neutral[0][1], incident("malware"), prev), fail)["intent"], "refuse")
+        self.assertEqual(answer(request(neutral[0][1], connection(), "check"), fail)["intent"], "refuse")
+
     def test_explanation_of_existing_advice_cannot_create_new_delta(self):
         for q in ("Как рассчитан рекомендуемый запас места?", "Откуда берётся рекомендованный порт?",
                   "Как выглядит текущая правка порта?", "Что означает предложенная правка порта?"):

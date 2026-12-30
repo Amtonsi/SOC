@@ -11,7 +11,8 @@ from pathlib import Path
 import engine
 from media import download
 from pins import BASE, PIN, require, verify
-from policy import allowed, answer
+from policy import allowed
+from score import answer
 
 MORE = json.loads((BASE / "alternatives.json").read_bytes())
 CANDIDATES = {"q8": PIN["model"], "ru": MORE[0], "q4": MORE[1], "nano": MORE[2]}

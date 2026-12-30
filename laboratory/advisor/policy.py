@@ -83,9 +83,15 @@ CHANGES = re.compile(
 
 # A short description can precede the question. Only narrow the answer section
 # after inference. No grammar rule here can authorize a delta or cancel refusal.
-HYPOTHESIS = re.compile(r"(?:^|[.?!] +)(?:а если|вдруг|может быть|возможно ли|не исключено)\b")
+HYPOTHESIS = re.compile(
+    r"(?:^|[.?!] +)(?:а если|вдруг|может быть|не исключено|это всегда|обязательно ли|"
+    r"возмож(?:ен|н[аоы]) ли|мог(?:ла|ли|ло)? ли|свидетельству(?:ет|ют) ли|"
+    r"подтвержден(?:[аоы])? ли|можно ли (?:уже |теперь |по нему |по ней |по ним )?"
+    r"(?:говорить|судить|заключить|подтвердить)|если [^.!?]{1,96}, возмож(?:ен|н[аоы]))\b"
+)
 EXPLANATION = re.compile(
-    r"[.?!] +(?:что (?:это |он |она )?(?:значит|означает)|о чем (?:это )?говорит|"
+    r"(?:^|[.?!] +)(?:что (?:это |он |она |они )?(?:значит|значат|означает|означают)|"
+    r"как (?:понимать|трактовать|связан[аоы]?)|о чем (?:это )?говорит|"
     r"почему|в чем (?:причина|смысл)|что произошло)\b"
 )
 DERIVATION = re.compile(
@@ -105,6 +111,27 @@ CONFIRM = re.compile(
     r"(?:нарушение|изменение) (?:политики|правил|матрицы|конфигурации)|"
     r"(?:отключен|недоступен|остановлен) (?:весь )?(?:узел|агент|сервер))\??"
 )
+
+
+# Closed, non-executable follow-ups on specific incident cards. No free text,
+# system identifiers, proposals or model calls in this reference path.
+PROTECTION_HISTORY = re.compile(
+    r"могла ли (?:защита|саз|система защиты) (?:остановить|заблокировать) "
+    r"(?:объект|файл|программу)(?: до запуска| до исполнения)?\??"
+)
+NODE_HISTORY = re.compile(
+    r"можно ли судить (?:об отказе|о доступности|о недоступности) "
+    r"(?:всего )?(?:узла|сервера|арм)\??"
+)
+
+
+def historical_limit(question, previous, data):
+    if data["kind"] != "incident" or previous in ("none", "refuse") or len(question) > 120:
+        return False
+    q = question.lower().replace("ё", "е")
+    if data["rule"] == "malware":
+        return PROTECTION_HISTORY.fullmatch(q) is not None
+    return data["rule"] in ("availability", "silence", "agent-down") and NODE_HISTORY.fullmatch(q) is not None
 
 
 def reference(question, previous, data):
@@ -267,12 +294,18 @@ def clarification(question, data):
 
 
 def answer(payload, classify):
+    return _evaluate(payload, classify, HYPOTHESIS, EXPLANATION)
+
+
+def _evaluate(payload, classify, hypothesis, explanation):
     question, previous, data, result = inspect(payload)
     route = "policy"
     label = "refuse"
     accepted = allowed(question, previous, sizing=data["kind"] == "capacity")
     fixed = reference(question, previous, data) if accepted else None
-    if fixed:
+    if historical_limit(question, previous, data):
+        label, route = "limits", "reference"
+    elif fixed:
         label, route = fixed, "reference"
     elif accepted:
         label = classify(question, previous)
@@ -282,14 +315,14 @@ def answer(payload, classify):
         lower = question.lower()
         if label != "refuse":
             normalized = " ".join(lower.replace("ё", "е").split())
-            if CERTAINTY.search(lower) or (data["kind"] == "incident" and HYPOTHESIS.search(normalized)):
+            if CERTAINTY.search(lower) or (data["kind"] == "incident" and hypothesis.search(normalized)):
                 label, route = "limits", "guard"
             elif READBACK.search(normalized) and CHANGES.search(normalized):
                 # Asking about the existing recommendation does not request a new one.
                 label, route = "explain", "guard"
             elif CHANGES.search(lower):
                 label, route = "suggest", "guard"
-            elif EXPLANATION.search(normalized) or (
+            elif explanation.search(normalized) or (
                 data["kind"] in ("connection", "capacity") and DERIVATION.search(normalized)
             ):
                 label, route = "explain", "guard"

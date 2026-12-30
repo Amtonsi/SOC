@@ -2,12 +2,26 @@
 
 import hashlib
 import json
+import re
 
 import alternate_prompt
 import engine
 import statistics
 from pins import BASE, PIN, require
-from policy import answer, allowed
+from policy import _evaluate, allowed
+
+
+# Replay the two language patterns used for the frozen model-selection study.
+# The running server always calls policy.answer with the current patterns.
+HYPOTHESIS = re.compile(r"(?:^|[.?!] +)(?:а если|вдруг|может быть|возможно ли|не исключено)\b")
+EXPLANATION = re.compile(
+    r"[.?!] +(?:что (?:это |он |она )?(?:значит|означает)|о чем (?:это )?говорит|"
+    r"почему|в чем (?:причина|смысл)|что произошло)\b"
+)
+
+
+def answer(payload, classify):
+    return _evaluate(payload, classify, HYPOTHESIS, EXPLANATION)
 
 
 def row_stats(tag, runs):
