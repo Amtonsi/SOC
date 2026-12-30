@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Помощник аналитика · SOC</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/reader.js"></script>
+  <script defer src="/casebook.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M3 16v4h18v-4M12 3v12M6 9l6-6 6 6"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M12 21V3M4 11l8-8 8 8"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+  <symbol id="mark" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+  <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+<header>
+  <div class="bar wrap">
+    <div class="identity"><svg aria-hidden="true" class="logo" viewBox="0 0 40 44">
+      <path d="M20 2 37 9v12c0 10-10 17-17 21C13 38 3 31 3 21V9Z"/>
+      <path d="m10 14 10-4 10 4M10 21l10-4 10 4M13 27l7-3 7 3"/>
+    </svg><strong>SOC</strong><span>Помощник аналитика</span></div>
+    <div class="privacy"><svg aria-hidden="true"><use href="#lock"/></svg>Только чтение</div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="lead">
+    <div><div id="version" class="meta">Локальный прототип</div>
+      <h1 id="heading">Разбор инцидента</h1></div>
+    <button type="button" class="reset" id="reset" aria-label="Начать заново"><svg aria-hidden="true"><use href="#back"/></svg>Начать заново</button>
+  </div>
+  <div class="layout">
+    <aside aria-label="Контекст проверки">
+      <fieldset id="inputs" disabled>
+        <div class="tabs">
+          <button type="button" aria-pressed="true" id="incidentTab">Инцидент</button>
+          <button type="button" aria-pressed="false" id="siteTab">Подключение</button>
+          <button type="button" aria-pressed="false" id="capacityTab">Сервер</button>
+        </div>
+        <div class="panel">
+          <div class="section-head"><h2>Исходные данные</h2><span id="origin" class="pill">Пример</span></div>
+          <div id="incidentFields">
+            <label>Правило SOC<select id="rule"></select></label>
+            <div id="caseSummary" class="stats"></div>
+            <details id="evidence" hidden><summary id="evidenceCount"></summary><div id="evidenceRows"></div></details>
+          </div>
+          <div id="connectionFields" hidden>
+            <div class="pairs">
+              <label>Канал<select id="channel">
+                <option value="udp">Syslog UDP</option><option value="tcp">Syslog TCP</option>
+                <option value="tls">Syslog TLS</option><option value="windows">АРМ Windows</option>
+                <option value="linux">АРМ Linux</option>
+              </select></label>
+              <label>Зона по схеме<select id="zone"><option>OT</option><option>IT</option><option>DMZ</option></select></label>
+              <label>IP источника<input id="sender" inputmode="decimal" maxlength="15" autocomplete="off"></label>
+              <label>IP получателя<input id="destination" inputmode="decimal" maxlength="15" autocomplete="off"></label>
+              <label>Порт назначения<input id="target" type="number" min="1" max="65535" autocomplete="off"></label>
+              <label id="adapterLabel">Формат<select id="adapter"><option value="cisco">Cisco</option>
+                <option value="syslog">Syslog</option></select></label>
+              <label id="enrollLabel" hidden>Регистрация<input id="enroll" type="number" min="1" max="65535" autocomplete="off"></label>
+            </div>
+          </div>
+          <div id="capacityFields" hidden>
+            <p id="capacityProfile" class="limits"></p>
+            <div class="pairs">
+              <label>Доступно vCPU<input id="cpu" type="number" min="1" max="65536" autocomplete="off"></label>
+              <label>ОЗУ всего, МиБ<input id="ram" type="number" min="1" autocomplete="off"></label>
+              <label>Свободно, ГиБ<input id="free" type="number" min="0" autocomplete="off"></label>
+              <label>Среднее, событий/с<input id="observed" type="number" min="1" max="100000" autocomplete="off"></label>
+            </div>
+          </div>
+          <button type="button" id="choose" class="upload"><svg aria-hidden="true"><use href="#upload"/></svg><span id="choice">Открыть выгрузку SOC</span></button>
+          <input hidden type="file" id="file" accept=".csv">
+          <p id="fileNote" class="note"></p>
+          <button hidden type="button" id="tryCard">Разобрать учебную карточку</button>
+          <p role="alert" id="fileError" hidden></p>
+          <p id="external">Для закрытых данных используйте изолированное рабочее место. Расширения браузера могут читать страницу.</p>
+          <details><summary>Что получает модель?</summary>
+            <p>Только вопрос и метку предыдущего ответа. Файлы, цепочка событий и введённые IP остаются в этой вкладке.</p>
+            <p>Локальный обработчик получает вопрос, коды, признаки и числа. Он проверяет их и собирает ответ из описаний правил. Связи с рабочим SOC нет.</p>
+          </details>
+        </div>
+      </fieldset>
+    </aside>
+    <section class="chat" aria-label="Диалог">
+      <div class="chat-head">
+        <div class="persona"><span class="icon"><svg aria-hidden="true"><use href="#mark"/></svg></span>
+          <div><h2>Диалог с помощником</h2><div class="model">Qwen3.5 · 0.8B · CPU</div></div>
+        </div>
+        <span class="state" id="state" role="status">Загрузка</span>
+      </div>
+      <div class="flow" tabindex="0" id="flow" aria-label="Сообщения">
+        <div id="intro"></div>
+        <details hidden id="older"><summary id="earlier">Предыдущие ответы</summary><div id="olderLog"></div></details>
+        <div id="history" aria-live="polite"></div>
+        <p id="message" hidden role="alert"></p>
+      </div>
+      <form id="ask">
+        <fieldset id="compose" disabled>
+          <div id="starters" aria-label="Примеры вопросов"></div>
+          <div class="composer">
+            <textarea aria-label="Вопрос о выбранном случае" autocomplete="off" spellcheck="false" maxlength="220" rows="2" id="question" required placeholder="Задайте вопрос по выбранным данным"></textarea>
+            <button type="submit" aria-label="Задать вопрос" title="Задать вопрос" id="submit"><svg aria-hidden="true"><use href="#send"/></svg></button>
+          </div>
+          <div class="hint"><span>Без имён, адресов и паролей</span><span id="counter">0 / 220</span></div>
+        </fieldset>
+      </form>
+    </section>
+  </div>
+  <footer>Помощник не вносит изменения. Проверяйте выводы по первичным данным и согласуйте правки с владельцем системы.</footer>
+</main>
+</body>
+</html>

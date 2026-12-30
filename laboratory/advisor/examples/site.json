@@ -1,0 +1,85 @@
+{
+  "profile": "minimal",
+  "fqdn": "soc.example.test",
+  "admin_ip": "192.0.2.10",
+  "source_ip": "192.0.2.10",
+  "admin_networks": [
+    "192.0.2.20/32"
+  ],
+  "source_networks": [
+    "192.0.2.32/27",
+    "192.0.2.128/25"
+  ],
+  "ports": {
+    "https": 443,
+    "agent": 1514,
+    "enroll": 1515,
+    "syslog_udp": 5514,
+    "syslog_tcp": 5514,
+    "syslog_tls": 6514
+  },
+  "data": "/var/lib/soc",
+  "timezone": "Asia/Irkutsk",
+  "retention_days": 30,
+  "raw_days": 14,
+  "expected_eps": 5,
+  "sites": {
+    "main": {
+      "label": "Основная площадка",
+      "password_days": 60
+    }
+  },
+  "admin": "soc-admin",
+  "zabbix_login": "soc-zabbix",
+  "auth": "local",
+  "ldap": {
+    "host": "",
+    "domain": "",
+    "port": 636
+  },
+  "sources": [
+    "windows",
+    "linux",
+    "password",
+    "usb",
+    "policy",
+    "cisco",
+    "syslog",
+    "kaspersky",
+    "zabbix",
+    "integrity",
+    "json",
+    "ot"
+  ],
+  "syslog_routes": [],
+  "onboarding": {
+    "syslog": true,
+    "agents": true,
+    "port_514": true,
+    "limit": 1024,
+    "profiles": [
+      {
+        "network": "192.0.2.32/27",
+        "site": "main",
+        "zone": "OT",
+        "segment": "Промышленная сеть"
+      },
+      {
+        "network": "192.0.2.128/25",
+        "site": "main",
+        "zone": "IT",
+        "segment": "АРМ"
+      }
+    ]
+  },
+  "xp_agents": [],
+  "tls_clients": false,
+  "online_feeds": false,
+  "queue_mb": 128,
+  "queue_records": 50000,
+  "max_lag": 7200,
+  "clock_skew": 300,
+  "session_minutes": 30,
+  "notifications": [],
+  "tls_import": {}
+}

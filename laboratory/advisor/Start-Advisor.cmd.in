@@ -1,0 +1,28 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+set "ROOT=%~dp0"
+set "APP=%ROOT%source\laboratory\advisor"
+set "MEDIA=%ROOT%media"
+set "PY=%SystemRoot%\py.exe"
+if not exist "%PY%" goto :runtime
+"%PY%" -3.14 -E -s -B -c "import sys" >nul 2>&1
+if not errorlevel 1 (
+    set "VERSION=-3.14"
+    goto :serve
+)
+"%PY%" -3.12 -E -s -B -c "import sys" >nul 2>&1
+if errorlevel 1 goto :runtime
+set "VERSION=-3.12"
+:serve
+echo SOC Advisor - local demo. Keep this window open.
+echo Open http://127.0.0.1:8846/ after startup. Stop with Ctrl+C.
+"%PY%" %VERSION% -E -s -B "%APP%\server.py" --media "%MEDIA%"
+if errorlevel 1 goto :failed
+exit /b 0
+:runtime
+echo Install Python 3.12 or 3.14 x64 with the Windows launcher for this optional demo.
+goto :failed
+:failed
+echo Check the local kit and port 8846. Nothing was installed.
+pause
+exit /b 1

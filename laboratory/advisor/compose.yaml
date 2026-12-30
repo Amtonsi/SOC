@@ -1,0 +1,29 @@
+name: soc-advisor
+services:
+  assistant:
+    image: soc/advisor:0.1.0
+    pull_policy: never
+    network_mode: none
+    user: "11010:11010"
+    read_only: true
+    privileged: false
+    cap_drop: [ALL]
+    security_opt:
+      - "no-new-privileges:true"
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=8m,mode=1777
+    volumes:
+      - "./model:/opt/model:ro,Z"
+      - "/run/soc-advisor:/run/advisor:rw,Z"
+    cpus: 2.0
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    pids_limit: 48
+    ulimits:
+      core: 0
+    restart: "no"
+    logging:
+      driver: local
+      options:
+        max-size: "1m"
+        max-file: "2"

@@ -1,0 +1,43 @@
+{
+  "version": "0.1.0",
+  "release": "0.1.6",
+  "soc_sha256": "5510aeb4247d20c2387731776e6d0c75d1917c3df09b683c812cea6d618b75a2",
+  "model": {
+    "name": "Qwen3.5-0.8B-Q8_0.gguf",
+    "source": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q8_0.gguf",
+    "size": 811843840,
+    "sha256": "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c"
+  },
+  "cpu_linux": {
+    "name": "llama-b13368-bin-ubuntu-x64.tar.gz",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz",
+    "size": 24501903,
+    "sha256": "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83"
+  },
+  "cpu_windows": {
+    "name": "llama-b13368-bin-win-cpu-x64.zip",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-win-cpu-x64.zip",
+    "size": 27446602,
+    "sha256": "6ddc1b22f4d41c191097cb1474e6ccc64d76f006c2b178cb04c61e64cddc103f"
+  },
+  "linux_deps": [
+    {
+      "name": "libgomp1_12.2.0-14+deb12u1_amd64.deb",
+      "source": "https://deb.debian.org/debian/pool/main/g/gcc-12/libgomp1_12.2.0-14+deb12u1_amd64.deb",
+      "size": 115772,
+      "sha256": "48fec46bda7f5b1638b9e959889bfbc20491247d402d120bb152687eb48143d7"
+    },
+    {
+      "name": "libstdc++6_12.2.0-14+deb12u1_amd64.deb",
+      "source": "https://deb.debian.org/debian/pool/main/g/gcc-12/libstdc++6_12.2.0-14+deb12u1_amd64.deb",
+      "size": 612604,
+      "sha256": "5cd3171216d4ab0fc911cfe9c35509bf2dd8f47761c43b7f6a4296701551a24d"
+    },
+    {
+      "name": "libgcc-s1_12.2.0-14+deb12u1_amd64.deb",
+      "source": "https://deb.debian.org/debian/pool/main/g/gcc-12/libgcc-s1_12.2.0-14+deb12u1_amd64.deb",
+      "size": 49856,
+      "sha256": "3016e62cb4b7cd8038822870601f5ed131befe942774d0f745622cc77d8a88f7"
+    }
+  ]
+}

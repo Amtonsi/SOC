@@ -1,0 +1,14 @@
+[
+  {
+    "name": "needle.wasm",
+    "size": 334418,
+    "sha256": "cf2f9120b414f63fe918fc571f04a7a4992b81591f6b39b5658aa13b9870d4f9",
+    "source": "https://huggingface.co/Cactus-Compute/needle2/resolve/32e9e3a93b205f786929697446ae669cf0a84579/wasm/needle.wasm"
+  },
+  {
+    "name": "needle2.cact",
+    "size": 13737807,
+    "sha256": "b43aabfcaf1a6db6acf488076eab71d823c08697c7af4521fc1d174b60ede5ba",
+    "source": "https://huggingface.co/Cactus-Compute/needle2/resolve/32e9e3a93b205f786929697446ae669cf0a84579/needle2.cact"
+  }
+]
