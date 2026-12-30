@@ -24,6 +24,7 @@ sha256sum SOC-@@version@@.tar.gz offline/SHA256SUMS
 sha256sum -c SOC-@@version@@.tar.gz.sha256
 ( cd offline &amp;&amp; sha256sum -c SHA256SUMS )
 test ! -e /opt/soc
+test ! -L /opt/soc
 install -d -m 0750 /opt/soc
 tar --no-same-owner -xzf SOC-@@version@@.tar.gz -C /opt/soc --strip-components=1
 cd /opt/soc
@@ -47,7 +48,8 @@ install -m 0600 config/assets.json /root/assets.json</pre>
 <tr><td>Внутренние службы</td><td>Сеть Compose</td><td>Порты 5432, 9200, 5601, 55000 и web-порт Zabbix напрямую с хоста не публикуются.</td></tr></tbody></table>
 <p>Задайте справочник <code>sites</code>. Идентификаторы площадок постоянны. Укажите, например, 60 дней для первой и 90 для второй, если это предусмотрено их регламентами. Смените часовой пояс <code>Asia/Irkutsk</code> при необходимости. Список <code>sources</code> определяет разрешённые адаптеры. Идентификаторы ранее подключённых агентов XP без персонального пакета заносятся в <code>xp_agents</code> после сверки номера с менеджером.</p>
 <h4>Автономный кэш пакетов</h4>
-<p>На выделенном изолированном сервере без маршрута по умолчанию носитель можно сохранить в <code>/opt/offline</code>. При подготовке системы укажите <code>./bootstrap-host.sh --offline /opt/offline --local-cache</code>. Файлы должны принадлежать root и быть защищены от записи другими пользователями. Команда проверяет контрольные суммы, настраивает только службу обновления метаданных DNF и сразу проверяет её запуск. Проверки подписи пакетов сохраняются. Таймер не устанавливает обновления.</p>
+<p>На выделенном изолированном сервере без маршрута по умолчанию носитель можно сохранить в <code>/opt/offline</code>. Для собственного экспорта используйте <code>./bootstrap-host.sh --offline /opt/offline</code>. Предварительно сверьте ведомость по независимому каналу и проверьте все файлы командой <code>python3 -B -m ops.bundle verify /opt/offline</code>. Инструкция по подготовке носителя находится в <code>distribution/README.md</code> в полном дереве проекта и в <code>SOC-laboratory.zip</code>. Используйте фактический путь к носителю и в <code>--media</code> при установке.</p>
+<p>Дополнительный режим <code>./bootstrap-host.sh --offline /opt/offline --local-cache</code> предназначен только для исходной ведомости <code>53425c4291f9…</code> и каталога <code>/opt/offline</code>. Файлы должны принадлежать root и быть защищены от записи другими пользователями. Команда проверяет контрольные суммы, настраивает только службу обновления метаданных DNF и сразу проверяет её запуск. Проверки подписи пакетов сохраняются. Таймер не устанавливает обновления.</p>
 <p>Проверьте результат <code>systemctl show dnf-makecache.service -p Result</code> и расписание <code>systemctl list-timers dnf-makecache.timer</code>. Назначенный каталог должен оставаться доступным. Для возврата к обычной команде выполните из каталога поставки <code>python3 -I -B fieldkit/offline_cache.py server remove</code>. Управляемое дополнение и его список сумм будут удалены только при совпадении содержимого. См. @@file:fieldkit/offline_cache.py@@.</p>
 <h3>4. Просмотр и установка</h3>
 <pre>./install.sh --config /root/site.json --assets /root/assets.json --preview

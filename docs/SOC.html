@@ -269,6 +269,7 @@ sha256sum SOC-0.1.6.tar.gz offline/SHA256SUMS
 sha256sum -c SOC-0.1.6.tar.gz.sha256
 ( cd offline &amp;&amp; sha256sum -c SHA256SUMS )
 test ! -e /opt/soc
+test ! -L /opt/soc
 install -d -m 0750 /opt/soc
 tar --no-same-owner -xzf SOC-0.1.6.tar.gz -C /opt/soc --strip-components=1
 cd /opt/soc
@@ -292,7 +293,8 @@ install -m 0600 config/assets.json /root/assets.json</pre>
 <tr><td>Внутренние службы</td><td>Сеть Compose</td><td>Порты 5432, 9200, 5601, 55000 и web-порт Zabbix напрямую с хоста не публикуются.</td></tr></tbody></table></div>
 <p>Задайте справочник <code>sites</code>. Идентификаторы площадок постоянны. Укажите, например, 60 дней для первой и 90 для второй, если это предусмотрено их регламентами. Смените часовой пояс <code>Asia/Irkutsk</code> при необходимости. Список <code>sources</code> определяет разрешённые адаптеры. Идентификаторы ранее подключённых агентов XP без персонального пакета заносятся в <code>xp_agents</code> после сверки номера с менеджером.</p>
 <h4>Автономный кэш пакетов</h4>
-<p>На выделенном изолированном сервере без маршрута по умолчанию носитель можно сохранить в <code>/opt/offline</code>. При подготовке системы укажите <code>./bootstrap-host.sh --offline /opt/offline --local-cache</code>. Файлы должны принадлежать root и быть защищены от записи другими пользователями. Команда проверяет контрольные суммы, настраивает только службу обновления метаданных DNF и сразу проверяет её запуск. Проверки подписи пакетов сохраняются. Таймер не устанавливает обновления.</p>
+<p>На выделенном изолированном сервере без маршрута по умолчанию носитель можно сохранить в <code>/opt/offline</code>. Для собственного экспорта используйте <code>./bootstrap-host.sh --offline /opt/offline</code>. Предварительно сверьте ведомость по независимому каналу и проверьте все файлы командой <code>python3 -B -m ops.bundle verify /opt/offline</code>. Инструкция по подготовке носителя находится в <code>distribution/README.md</code> в полном дереве проекта и в <code>SOC-laboratory.zip</code>. Используйте фактический путь к носителю и в <code>--media</code> при установке.</p>
+<p>Дополнительный режим <code>./bootstrap-host.sh --offline /opt/offline --local-cache</code> предназначен только для исходной ведомости <code>53425c4291f9…</code> и каталога <code>/opt/offline</code>. Файлы должны принадлежать root и быть защищены от записи другими пользователями. Команда проверяет контрольные суммы, настраивает только службу обновления метаданных DNF и сразу проверяет её запуск. Проверки подписи пакетов сохраняются. Таймер не устанавливает обновления.</p>
 <p>Проверьте результат <code>systemctl show dnf-makecache.service -p Result</code> и расписание <code>systemctl list-timers dnf-makecache.timer</code>. Назначенный каталог должен оставаться доступным. Для возврата к обычной команде выполните из каталога поставки <code>python3 -I -B fieldkit/offline_cache.py server remove</code>. Управляемое дополнение и его список сумм будут удалены только при совпадении содержимого. См. <a href="#file-138cb05f83f6bcb">fieldkit/offline_cache.py</a>.</p>
 <h3>4. Просмотр и установка</h3>
 <pre>./install.sh --config /root/site.json --assets /root/assets.json --preview
@@ -563,8 +565,9 @@ cat /var/lib/soc-relay/relay.json</pre>
 </tbody></table></div>
 <h3>Идентичность и качество</h3>
 <p>Передавайте стабильный UID отдельно для каждого события, включая повторную отправку. При отсутствии UID возможна идентификация по содержимому и времени. Одинаковые строки без времени и идентификатора могут оказаться разными наблюдениями. Независимые UDP-датаграммы сохраняют собственную идентичность. Ретранслятор повторяет тот же ID. Для строк паролей и СНИ с отметкой наблюдения учитывается содержимое записи, чтобы повтор чтения журнала агентом не дублировал состояние.</p>
-<p>Значения ts и received описывают время события и время приёма. Если доступно только время приёма, запись получает признак <code>receipt_time</code>. По умолчанию рассогласование в будущее более 300 секунд даёт <code>future</code>, запаздывание более 7 200 секунд у полноценной записи даёт <code>delayed</code>. Сначала устраните причину рассогласования. Для известного постоянного отклонения отдельного устройства допустима документированная поправка <code>clock_correction_seconds</code> в его маршруте. Исходная отметка сохраняется.</p>
+<p>Значения ts и received описывают время события и время приёма. Обычная запись без распознанного времени и с исходным качеством <code>ok</code> получает признак <code>receipt_time</code>. Для отчётов политики и аудита паролей исходное время обязательно. У Wazuh время приёма берётся из архива менеджера и может совпасть со временем события без этого признака. Для Syslog используется метка приёмника или ретранслятора. В журнале фильтр времени ограничивает выборку событий. В карточке состояния показан последний снимок. По умолчанию рассогласование в будущее более 300 секунд даёт <code>future</code>, запаздывание более 7 200 секунд у полноценной записи даёт <code>delayed</code>. Сначала устраните причину рассогласования. Для известного постоянного отклонения отдельного устройства допустима документированная поправка <code>clock_correction_seconds</code> в его маршруте. Исходная отметка сохраняется.</p>
 <p>В Syslog принимаются датаграммы и потоки с разделителем LF или счётчиком октетов. Предпочтительна кодировка UTF-8. Для подтверждённого старого источника доступна резервная cp1251. Применяйте транспорт TLS при передаче через промежуточные сегменты. Удалите секретные поля до передачи. Фильтр в <a href="#file-bcc935cc3843e69">soc/ingest.py</a> отбрасывает ряд опасных полей и конструкций, но не гарантирует очистки произвольного текста журнала.</p>
+<p>Контрольное событие Windows от Wazuh получает учебную метку по трём признакам. Журнал должен быть <code>Application</code>, номер события <code>170</code>, источник <code>SOC-QA</code>. Для EventChannel сверяем системные поля. В старом формате WinEvtLog сверяем заголовок записи с учётом возможной отметки времени. Упоминания в произвольном тексте сообщения для установки метки недостаточно. При переходе с предыдущей версии проверьте прежние спорные записи отдельно. Обновление не меняет историю задним числом.</p>
 <h3>Добавление адаптера</h3>
 <p>Создайте проверяемый модуль в <code>soc/adapters/</code> с уникальным именем источника до 32 символов. Имена объявляются строковыми литералами. Установщик читает объявления без выполнения модулей. Приложение загружает их при запуске своего образа. Расширение получает права процесса обработки, поэтому распространяйте его как проверенное изменение исходного кода.</p>
 <pre>from . import Event, Invalid, adapter
@@ -1543,11 +1546,11 @@ SOFTWARE.
 В основу шаблонов Wazuh положен [официальный проект wazuh-docker](https://github.com/wazuh/wazuh-docker/tree/08ed8401c0c2d15af5dbf9d165e0dfa0ff604878). Исходная редакция v4.14.12. Уведомления и условия предоставлены в [LICENSE.wazuh-docker](manifests/LICENSE.wazuh-docker). Вариант SOC меняет сеть, хранилище, сертификаты, загрузку секретов, режимы приёма, правила и маршрутизацию.
 
 Гарнитура Golos Text включена с [лицензией SIL Open Font License](soc/static/fonts/OFL.txt). Товарные знаки принадлежат соответствующим владельцам. Условия сторонних образов, пакетов и библиотек сохраняются. Процедура проверки контрольных сумм не заменяет анализ применимых лицензий, бюллетеней безопасности и разрешений на распространение.
-</pre></div></details><details data-path="README.md" id="file-b335630551682c1"><summary>README.md <small>UTF-8 · 49 строк · 8073 Б</small></summary><div><p>Файл структуры проекта и условий сборки.</p><p class="digest">SHA-256 b78216e6c5d9d8ad15c19dfc61cb692fd6dbeb51cf41429b2c3991f3105a0e3b</p><pre tabindex="0"># SOC
+</pre></div></details><details data-path="README.md" id="file-b335630551682c1"><summary>README.md <small>UTF-8 · 51 строк · 8470 Б</small></summary><div><p>Файл структуры проекта и условий сборки.</p><p class="digest">SHA-256 d6fcaff2f5c9e390b16d2771accc00d7df948c591bf8d47b83ec6d250999d859</p><pre tabindex="0"># SOC
 
 Единая точка входа для смены мониторинга IT и АСУ ТП. Сервер работает на выделенной CentOS Stream 10 x86_64. Wazuh собирает телеметрию, Wazuh Indexer обслуживает поиск и штатные представления, Zabbix контролирует инфраструктуру. Портал объединяет реестр, корреляцию, расследования и отчёты.
 
-Начните с [руководства](docs/SOC.html). В поставке рядом с архивом находятся актуализированное издание, протокол приёмки, доказательства и каталог автономных зависимостей. Пределы испытаний указаны отдельно для каждого источника.
+Начните с [руководства](docs/SOC.html). В открытом выпуске руководство с журналом приёмки и выписками из протоколов публикуется отдельным архивом. Для изолированной установки подготовьте каталог `offline` на машине подготовки по инструкции `distribution/README.md` из полной копии репозитория или `SOC-laboratory.zip`. В локальный комплект стенда уже входят проверенные зависимости. Пределы испытаний указаны отдельно для каждого источника.
 
 ## Подключение нового устройства
 
@@ -1567,7 +1570,9 @@ SOFTWARE.
 3. Выполните от имени root из распакованного каталога на чистой машине.
 
 ```sh
+set -eu
 sha256sum -c SHA256SUMS
+python3 -B -m ops.bundle verify /opt/offline
 ./bootstrap-host.sh --offline /opt/offline
 ./install.sh --config /root/site.json --preview
 ./install.sh --config /root/site.json --media /opt/offline
@@ -6701,7 +6706,7 @@ exec /usr/bin/python3 -Es -B -m ops.cli configure &quot;$@&quot;
 &lt;h3&gt;Внешний TLS&lt;/h3&gt;
 &lt;p&gt;По умолчанию узел формирует локальный УЦ. Для замены внешней цепочки задайте одновременно &lt;code&gt;tls_import.cert&lt;/code&gt; с серверным сертификатом и промежуточными сертификатами PEM, &lt;code&gt;key&lt;/code&gt; с соответствующим закрытым ключом для бездиалогового старта и &lt;code&gt;ca&lt;/code&gt; с доверенным УЦ. Используйте абсолютные пути вне поставки и режим 0600 для ключа. Укажите в SAN имя из &lt;code&gt;fqdn&lt;/code&gt;. При обращении по IP включите соответствующий IP в SAN. До переключения проверяются пара, срок, назначение, имя и цепочка.&lt;/p&gt;
 &lt;p&gt;Для проверки клиентского сертификата Syslog отдельно включите &lt;code&gt;tls_clients&lt;/code&gt; и задайте &lt;code&gt;tls_import.syslog_ca&lt;/code&gt;. Переведите все TLS-источники на доверенные клиентские сертификаты до включения требования. Внутренний &lt;code&gt;ca.pem&lt;/code&gt; для регистрации агентов и внешний &lt;code&gt;edge-ca.pem&lt;/code&gt; могут различаться. Порядок проверки и обновления приведён в &lt;a href=&quot;#maintain&quot;&gt;сопровождении&lt;/a&gt;.&lt;/p&gt;
-</pre></div></details><details data-path="docs/chapters/adapters.html" id="file-7627afc590600dc"><summary>docs/chapters/adapters.html <small>UTF-8 · 45 строк · 10735 Б</small></summary><div><p>Исходный материал руководства. Встроен без сетевых зависимостей.</p><p class="digest">SHA-256 4746f761db79c4968dab30da3fea211d179067c328ede8ef2bc77d63ed97a4d0</p><pre tabindex="0">&lt;p class=&quot;lead&quot;&gt;Публичный интерфейс приёма привязывает один ключ к конкретному активу, типу источника и режиму данных. Внутренние наблюдения agent и soc формируются платформой.&lt;/p&gt;
+</pre></div></details><details data-path="docs/chapters/adapters.html" id="file-7627afc590600dc"><summary>docs/chapters/adapters.html <small>UTF-8 · 46 строк · 12265 Б</small></summary><div><p>Исходный материал руководства. Встроен без сетевых зависимостей.</p><p class="digest">SHA-256 65fda761b753276de76d01f87e42dce1faa3f1feeead76de18d25c6d954b00da</p><pre tabindex="0">&lt;p class=&quot;lead&quot;&gt;Публичный интерфейс приёма привязывает один ключ к конкретному активу, типу источника и режиму данных. Внутренние наблюдения agent и soc формируются платформой.&lt;/p&gt;
 &lt;h3&gt;Ключ потока&lt;/h3&gt;
 &lt;ol&gt;&lt;li&gt;Создайте актив с согласованной площадкой и зоной. Проверьте, что источник присутствует в списке &lt;code&gt;sources&lt;/code&gt;, а адрес отправителя разрешён для HTTPS.&lt;/li&gt;
 &lt;li&gt;В «Управлении доступом» выберите «Ключ API». Укажите уникальную метку, актив, источник и срок 1–365 дней. По умолчанию отмечен режим синтетических данных. Для боевого потока создайте отдельный ключ после приёмки.&lt;/li&gt;
@@ -6727,8 +6732,9 @@ exec /usr/bin/python3 -Es -B -m ops.cli configure &quot;$@&quot;
 &lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
 &lt;h3&gt;Идентичность и качество&lt;/h3&gt;
 &lt;p&gt;Передавайте стабильный UID отдельно для каждого события, включая повторную отправку. При отсутствии UID возможна идентификация по содержимому и времени. Одинаковые строки без времени и идентификатора могут оказаться разными наблюдениями. Независимые UDP-датаграммы сохраняют собственную идентичность. Ретранслятор повторяет тот же ID. Для строк паролей и СНИ с отметкой наблюдения учитывается содержимое записи, чтобы повтор чтения журнала агентом не дублировал состояние.&lt;/p&gt;
-&lt;p&gt;Значения ts и received описывают время события и время приёма. Если доступно только время приёма, запись получает признак &lt;code&gt;receipt_time&lt;/code&gt;. По умолчанию рассогласование в будущее более 300 секунд даёт &lt;code&gt;future&lt;/code&gt;, запаздывание более 7 200 секунд у полноценной записи даёт &lt;code&gt;delayed&lt;/code&gt;. Сначала устраните причину рассогласования. Для известного постоянного отклонения отдельного устройства допустима документированная поправка &lt;code&gt;clock_correction_seconds&lt;/code&gt; в его маршруте. Исходная отметка сохраняется.&lt;/p&gt;
+&lt;p&gt;Значения ts и received описывают время события и время приёма. Обычная запись без распознанного времени и с исходным качеством &lt;code&gt;ok&lt;/code&gt; получает признак &lt;code&gt;receipt_time&lt;/code&gt;. Для отчётов политики и аудита паролей исходное время обязательно. У Wazuh время приёма берётся из архива менеджера и может совпасть со временем события без этого признака. Для Syslog используется метка приёмника или ретранслятора. В журнале фильтр времени ограничивает выборку событий. В карточке состояния показан последний снимок. По умолчанию рассогласование в будущее более 300 секунд даёт &lt;code&gt;future&lt;/code&gt;, запаздывание более 7 200 секунд у полноценной записи даёт &lt;code&gt;delayed&lt;/code&gt;. Сначала устраните причину рассогласования. Для известного постоянного отклонения отдельного устройства допустима документированная поправка &lt;code&gt;clock_correction_seconds&lt;/code&gt; в его маршруте. Исходная отметка сохраняется.&lt;/p&gt;
 &lt;p&gt;В Syslog принимаются датаграммы и потоки с разделителем LF или счётчиком октетов. Предпочтительна кодировка UTF-8. Для подтверждённого старого источника доступна резервная cp1251. Применяйте транспорт TLS при передаче через промежуточные сегменты. Удалите секретные поля до передачи. Фильтр в @@file:soc/ingest.py@@ отбрасывает ряд опасных полей и конструкций, но не гарантирует очистки произвольного текста журнала.&lt;/p&gt;
+&lt;p&gt;Контрольное событие Windows от Wazuh получает учебную метку по трём признакам. Журнал должен быть &lt;code&gt;Application&lt;/code&gt;, номер события &lt;code&gt;170&lt;/code&gt;, источник &lt;code&gt;SOC-QA&lt;/code&gt;. Для EventChannel сверяем системные поля. В старом формате WinEvtLog сверяем заголовок записи с учётом возможной отметки времени. Упоминания в произвольном тексте сообщения для установки метки недостаточно. При переходе с предыдущей версии проверьте прежние спорные записи отдельно. Обновление не меняет историю задним числом.&lt;/p&gt;
 &lt;h3&gt;Добавление адаптера&lt;/h3&gt;
 &lt;p&gt;Создайте проверяемый модуль в &lt;code&gt;soc/adapters/&lt;/code&gt; с уникальным именем источника до 32 символов. Имена объявляются строковыми литералами. Установщик читает объявления без выполнения модулей. Приложение загружает их при запуске своего образа. Расширение получает права процесса обработки, поэтому распространяйте его как проверенное изменение исходного кода.&lt;/p&gt;
 &lt;pre&gt;from . import Event, Invalid, adapter
@@ -6803,7 +6809,7 @@ def meter(raw):
   {&quot;type&quot;:&quot;webhook&quot;,&quot;priority&quot;:2,&quot;url&quot;:&quot;https://notify.example.test/soc&quot;}
 ]&lt;/pre&gt;
 &lt;p&gt;Для нового рабочего дела передаются incident, priority, rule, site и status. Заголовок Idempotency-Key содержит номер дела. Повторный приём должен быть безопасен. Перенаправления отключены. Успешным считается ответ 2xx. При отказах очередь выполняет до восьми попыток с увеличением паузы. Следите за остатком и недоставленными записями. Записи синтетики не отправляются. Удаление адреса из разрешённого списка прекращает отправку на него. Не помещайте секреты в URL. Проверка взаимодействия с внешними получателями выполняется только по отдельному согласованию.&lt;/p&gt;
-</pre></div></details><details data-path="docs/chapters/deploy.html" id="file-0ee6c8abf654503"><summary>docs/chapters/deploy.html <small>UTF-8 · 62 строк · 13926 Б</small></summary><div><p>Исходный материал руководства. Встроен без сетевых зависимостей.</p><p class="digest">SHA-256 4aefcdee68f62c11059f760daed74240f2e9d351c5b7ff38fe9da2bbc8891510</p><pre tabindex="0">&lt;p class=&quot;lead&quot;&gt;Используйте чистую CentOS Stream 10 x86_64. Приведённые команды рассчитаны на root в консоли выделенной ВМ. Доступ к Docker даёт широкие права на сервере.&lt;/p&gt;
+</pre></div></details><details data-path="docs/chapters/deploy.html" id="file-0ee6c8abf654503"><summary>docs/chapters/deploy.html <small>UTF-8 · 64 строк · 14775 Б</small></summary><div><p>Исходный материал руководства. Встроен без сетевых зависимостей.</p><p class="digest">SHA-256 fa94fad6569b0ee173562cd9d802e84af72eff298f2b0e14bc5d6f482cbab272</p><pre tabindex="0">&lt;p class=&quot;lead&quot;&gt;Используйте чистую CentOS Stream 10 x86_64. Приведённые команды рассчитаны на root в консоли выделенной ВМ. Доступ к Docker даёт широкие права на сервере.&lt;/p&gt;
 &lt;h3&gt;1. Подготовка хоста&lt;/h3&gt;
 &lt;p&gt;Назначьте адреса средствами площадки. Проверьте имена, синхронизацию часов и маршруты. Сохраните доступ к консоли виртуализации. Для отдельного диска создайте подкаталог данных на точке монтирования. Восстановление переименовывает подкаталог целиком.&lt;/p&gt;
 &lt;p&gt;При настройке выделенного сервера установщик проверяет два параметра ядра. Для Indexer необходим &lt;code&gt;vm.max_map_count&lt;/code&gt; от 262144. Для прямого приёма Syslog предел &lt;code&gt;net.core.rmem_max&lt;/code&gt; должен быть не ниже 4194304 байт. При меньших значениях установщик создаёт настройки в &lt;code&gt;/etc/sysctl.d/90-soc.conf&lt;/code&gt; и &lt;code&gt;/etc/sysctl.d/91-soc-udp.conf&lt;/code&gt; соответственно. Больший лимит UDP сохраняется. При конфликте с ручной настройкой файла UDP согласуйте её перед повторным запуском. Проверьте значения после перезагрузки.&lt;/p&gt;
@@ -6829,6 +6835,7 @@ sha256sum SOC-@@version@@.tar.gz offline/SHA256SUMS
 sha256sum -c SOC-@@version@@.tar.gz.sha256
 ( cd offline &amp;amp;&amp;amp; sha256sum -c SHA256SUMS )
 test ! -e /opt/soc
+test ! -L /opt/soc
 install -d -m 0750 /opt/soc
 tar --no-same-owner -xzf SOC-@@version@@.tar.gz -C /opt/soc --strip-components=1
 cd /opt/soc
@@ -6852,7 +6859,8 @@ install -m 0600 config/assets.json /root/assets.json&lt;/pre&gt;
 &lt;tr&gt;&lt;td&gt;Внутренние службы&lt;/td&gt;&lt;td&gt;Сеть Compose&lt;/td&gt;&lt;td&gt;Порты 5432, 9200, 5601, 55000 и web-порт Zabbix напрямую с хоста не публикуются.&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;
 &lt;p&gt;Задайте справочник &lt;code&gt;sites&lt;/code&gt;. Идентификаторы площадок постоянны. Укажите, например, 60 дней для первой и 90 для второй, если это предусмотрено их регламентами. Смените часовой пояс &lt;code&gt;Asia/Irkutsk&lt;/code&gt; при необходимости. Список &lt;code&gt;sources&lt;/code&gt; определяет разрешённые адаптеры. Идентификаторы ранее подключённых агентов XP без персонального пакета заносятся в &lt;code&gt;xp_agents&lt;/code&gt; после сверки номера с менеджером.&lt;/p&gt;
 &lt;h4&gt;Автономный кэш пакетов&lt;/h4&gt;
-&lt;p&gt;На выделенном изолированном сервере без маршрута по умолчанию носитель можно сохранить в &lt;code&gt;/opt/offline&lt;/code&gt;. При подготовке системы укажите &lt;code&gt;./bootstrap-host.sh --offline /opt/offline --local-cache&lt;/code&gt;. Файлы должны принадлежать root и быть защищены от записи другими пользователями. Команда проверяет контрольные суммы, настраивает только службу обновления метаданных DNF и сразу проверяет её запуск. Проверки подписи пакетов сохраняются. Таймер не устанавливает обновления.&lt;/p&gt;
+&lt;p&gt;На выделенном изолированном сервере без маршрута по умолчанию носитель можно сохранить в &lt;code&gt;/opt/offline&lt;/code&gt;. Для собственного экспорта используйте &lt;code&gt;./bootstrap-host.sh --offline /opt/offline&lt;/code&gt;. Предварительно сверьте ведомость по независимому каналу и проверьте все файлы командой &lt;code&gt;python3 -B -m ops.bundle verify /opt/offline&lt;/code&gt;. Инструкция по подготовке носителя находится в &lt;code&gt;distribution/README.md&lt;/code&gt; в полном дереве проекта и в &lt;code&gt;SOC-laboratory.zip&lt;/code&gt;. Используйте фактический путь к носителю и в &lt;code&gt;--media&lt;/code&gt; при установке.&lt;/p&gt;
+&lt;p&gt;Дополнительный режим &lt;code&gt;./bootstrap-host.sh --offline /opt/offline --local-cache&lt;/code&gt; предназначен только для исходной ведомости &lt;code&gt;53425c4291f9…&lt;/code&gt; и каталога &lt;code&gt;/opt/offline&lt;/code&gt;. Файлы должны принадлежать root и быть защищены от записи другими пользователями. Команда проверяет контрольные суммы, настраивает только службу обновления метаданных DNF и сразу проверяет её запуск. Проверки подписи пакетов сохраняются. Таймер не устанавливает обновления.&lt;/p&gt;
 &lt;p&gt;Проверьте результат &lt;code&gt;systemctl show dnf-makecache.service -p Result&lt;/code&gt; и расписание &lt;code&gt;systemctl list-timers dnf-makecache.timer&lt;/code&gt;. Назначенный каталог должен оставаться доступным. Для возврата к обычной команде выполните из каталога поставки &lt;code&gt;python3 -I -B fieldkit/offline_cache.py server remove&lt;/code&gt;. Управляемое дополнение и его список сумм будут удалены только при совпадении содержимого. См. @@file:fieldkit/offline_cache.py@@.&lt;/p&gt;
 &lt;h3&gt;4. Просмотр и установка&lt;/h3&gt;
 &lt;pre&gt;./install.sh --config /root/site.json --assets /root/assets.json --preview
@@ -22957,7 +22965,7 @@ def links(rows, window, trusted):
                     yield [connected, connected[&quot;mapping&quot;], row]
                 else:
                     yield [connected, row]
-</pre></div></details><details data-path="soc/wazuh.py" id="file-d6343f7669de972"><summary>soc/wazuh.py <small>UTF-8 · 362 строк · 14497 Б</small></summary><div><p>Приём архивов, разбор кодировок, обновление состояния агентов и инвентаризация.</p><p class="digest">SHA-256 0070c49376e0f33779a9a84ef85a74bdb0c8ed6dda7c5ba201354bfd09c084d8</p><pre tabindex="0">&quot;&quot;&quot;Read only Wazuh archives, with persisted offsets and restricted legacy decoding.&quot;&quot;&quot;
+</pre></div></details><details data-path="soc/wazuh.py" id="file-d6343f7669de972"><summary>soc/wazuh.py <small>UTF-8 · 380 строк · 15082 Б</small></summary><div><p>Приём архивов, разбор кодировок, обновление состояния агентов и инвентаризация.</p><p class="digest">SHA-256 b65ba919d85055afccaed62c66bff7ebef0ed9f2d4f06f521133ec00e281f5fc</p><pre tabindex="0">&quot;&quot;&quot;Read only Wazuh archives, with persisted offsets and restricted legacy decoding.&quot;&quot;&quot;
 
 import gzip
 import json
@@ -23078,6 +23086,32 @@ def registered(db, agent, resolver=None):
         return aid
 
 
+# A quoted test message in the body of a real event must not change its origin.
+# Classic Wazuh logs can have a local timestamp before the WinEvtLog header.
+_XP_TEST_HEADER = re.compile(
+    r&quot;(?:\d{4} [a-z]{3} +\d{1,2} \d{2}:\d{2}:\d{2}[ \t]+)?&quot;
+    r&quot;WinEvtLog:[ \t]*Application:[ \t]*\w+\(170\):[ \t]*SOC-QA[ \t]*(?=:|\Z)&quot;,
+    re.IGNORECASE | re.ASCII,
+)
+
+
+def windows_test_marker(data):
+    &quot;&quot;&quot;Match the designated channel, event number and provider in one header.&quot;&quot;&quot;
+    if not isinstance(data, dict):
+        return False
+    if &quot;win&quot; in data:
+        win = data[&quot;win&quot;]
+        system = win.get(&quot;system&quot;) if isinstance(win, dict) else None
+        return (
+            isinstance(system, dict)
+            and system.get(&quot;channel&quot;) == &quot;Application&quot;
+            and system.get(&quot;providerName&quot;) == &quot;SOC-QA&quot;
+            and str(system.get(&quot;eventID&quot;)) == &quot;170&quot;
+        )
+    line = data.get(&quot;full_log&quot;)
+    return isinstance(line, str) and _XP_TEST_HEADER.match(line) is not None
+
+
 def archive_record(db, raw, ids, xp=None, resolver=None):
     try:
         row = decode(raw, site()[&quot;xp_agents&quot;] if xp is None else xp)
@@ -23098,15 +23132,7 @@ def archive_record(db, raw, ids, xp=None, resolver=None):
         if isinstance(data, dict):
             data = dict(data)
             data.setdefault(&quot;timestamp&quot;, when.isoformat())
-        # Exclude the documented Windows Application test marker from real metrics.
-        test = False
-        if source == &quot;windows&quot;:
-            sys = data.get(&quot;win&quot;, {}).get(&quot;system&quot;, {})
-            test = (sys.get(&quot;providerName&quot;) == &quot;SOC-QA&quot; and str(sys.get(&quot;eventID&quot;)) == &quot;170&quot;) or bool(
-                re.search(
-                    r&quot;WinEvtLog:\s*Application:.*?\b170\b.*?\bSOC-QA\b&quot;, str(data.get(&quot;full_log&quot;, &quot;&quot;)), re.I
-                )
-            )
+        test = source == &quot;windows&quot; and windows_test_marker(data)
         return ingest(
             db,
             source,
@@ -25365,7 +25391,7 @@ print(&#x27;Five leaf key pairs renewed, internal CA preserved&#x27;)
 PY
 rm -- &quot;$dir/test.key&quot; &quot;$dir/other.key&quot; &quot;$dir/leaf.key&quot; &quot;$dir/before&quot; &quot;$dir/new&quot;
 date -u &#x27;+%FT%TZ&#x27;
-</pre></div></details><details data-path="tests/identity_browser.py" id="file-88c04bc9fe48634"><summary>tests/identity_browser.py <small>UTF-8 · 54 строк · 2501 Б</small></summary><div><p>Сверка имени NetBIOS в списке, карточке, журнале изменений и поиске через браузер.</p><p class="digest">SHA-256 09717d228d979831b83f81303657d5e05fe9bb34cd3cd05b1ebb743f734f5881</p><pre tabindex="0">&quot;&quot;&quot;Validate NetBIOS in the deployed portal. No host names, screenshots or response bodies are saved.&quot;&quot;&quot;
+</pre></div></details><details data-path="tests/identity_browser.py" id="file-88c04bc9fe48634"><summary>tests/identity_browser.py <small>UTF-8 · 54 строк · 2501 Б</small></summary><div><p>Проверка имени NetBIOS в реестре и карточке через браузер. Сверка с API и сохранённым названием. Историю изменений и поиск проверяют отдельно в tests/test_packages.py.</p><p class="digest">SHA-256 09717d228d979831b83f81303657d5e05fe9bb34cd3cd05b1ebb743f734f5881</p><pre tabindex="0">&quot;&quot;&quot;Validate NetBIOS in the deployed portal. No host names, screenshots or response bodies are saved.&quot;&quot;&quot;
 
 import json
 from datetime import datetime, timezone
@@ -30311,6 +30337,52 @@ class StockGroup(unittest.TestCase):
             target.write_bytes(b&quot;custom&quot;)
             self.assertFalse(provision.xp_group(config))
             self.assertEqual(target.read_bytes(), b&quot;custom&quot;)
+</pre></div></details><details data-path="tests/test_z_windows_marker.py" id="file-963fcf01c8367b6"><summary>tests/test_z_windows_marker.py <small>UTF-8 · 46 строк · 2121 Б</small></summary><div><p>Проверка учебной метки Windows по каналу, номеру события и источнику в заголовке.</p><p class="digest">SHA-256 3602999cbdeb40c6dd88db4f1a3596e93e96a0178d70e9afec7679cef999ef0a</p><pre tabindex="0">&quot;&quot;&quot;Only the Windows Application test marker belongs in the synthetic stream.&quot;&quot;&quot;
+
+import unittest
+
+from soc.wazuh import windows_test_marker
+
+
+class WindowsMarker(unittest.TestCase):
+    def test_xp_application_marker_with_and_without_timestamp(self):
+        for line in (
+            &quot;2026 Dec 30 14:29:14 WinEvtLog: Application: Unknown(170): SOC-QA: Проверка&quot;,
+            &quot;WinEvtLog: Application: INFORMATION(170): SOC-QA: Проверка&quot;,
+            &quot;WinEvtLog: Application: Information(170): SOC-QA&quot;,
+        ):
+            with self.subTest(line=line):
+                self.assertTrue(windows_test_marker({&quot;full_log&quot;: line}))
+
+    def test_xp_marker_must_match_the_header(self):
+        for line in (
+            &quot;WinEvtLog: System: Unknown(170): SOC-QA: text&quot;,
+            &quot;WinEvtLog: Application: Unknown(171): SOC-QA: 170 SOC-QA&quot;,
+            &quot;WinEvtLog: Application: Unknown(170): SOC-QA-Other: text&quot;,
+            &quot;WinEvtLog: Application: Unknown(170): SOC-QA Other: text&quot;,
+            &quot;Note: WinEvtLog: Application: Unknown(170): SOC-QA: text&quot;,
+            &quot;WinEvtLog: Application: Unknown(170): Other: SOC-QA&quot;,
+        ):
+            with self.subTest(line=line):
+                self.assertFalse(windows_test_marker({&quot;full_log&quot;: line}))
+
+    def test_eventchannel_accepts_numeric_and_text_event_id(self):
+        for code in (170, &quot;170&quot;):
+            system = dict(channel=&quot;Application&quot;, providerName=&quot;SOC-QA&quot;, eventID=code)
+            with self.subTest(code=code):
+                self.assertTrue(windows_test_marker({&quot;win&quot;: {&quot;system&quot;: system}}))
+
+    def test_eventchannel_requires_channel_provider_and_id(self):
+        marker = dict(channel=&quot;Application&quot;, providerName=&quot;SOC-QA&quot;, eventID=170)
+        for system in (
+            dict(marker, channel=&quot;Security&quot;),
+            dict(marker, providerName=&quot;SOC-QA-Other&quot;),
+            dict(marker, eventID=171),
+            dict(marker, eventID=170.0),
+            dict(providerName=&quot;SOC-QA&quot;, eventID=170),
+        ):
+            with self.subTest(system=system):
+                self.assertFalse(windows_test_marker({&quot;win&quot;: {&quot;system&quot;: system}}))
 </pre></div></details><details data-path="tests/verify_index.py" id="file-936ddb610a6033c"><summary>tests/verify_index.py <small>UTF-8 · 40 строк · 1665 Б</small></summary><div><p>Проверка или тестовое окружение. Воспроизведение разрешено только на выделенном стенде.</p><p class="digest">SHA-256 cb15e63c4c1c7b8839cf77ca2cb9d8e3d8187a8444a122196da98baa2007b743</p><pre tabindex="0">&quot;&quot;&quot;Read-only cross-check of the acceptance record directly against Wazuh Indexer.&quot;&quot;&quot;
 
 import json
@@ -31706,7 +31778,7 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</pre></div></details><details data-path="tools/guide.py" id="file-0cf4aaaa8634ba5"><summary>tools/guide.py <small>UTF-8 · 431 строк · 28308 Б</small></summary><div><p>Сборка автономного справочника и привязка комментариев к точным файлам проекта.</p><p class="digest">SHA-256 6ca11063dd5d2825926785d64e428e56b9fab8be3f3d93974d3c01a24b9f5566</p><pre tabindex="0">&quot;&quot;&quot;Self-contained offline manual, traceability matrix and annotated file listing.&quot;&quot;&quot;
+</pre></div></details><details data-path="tools/guide.py" id="file-0cf4aaaa8634ba5"><summary>tools/guide.py <small>UTF-8 · 432 строк · 28620 Б</small></summary><div><p>Сборка автономного справочника и привязка комментариев к точным файлам проекта.</p><p class="digest">SHA-256 29ad3747521bd2497db0ce93fe3bea81afe5cdffca5c405be58ce818dc2f2ab1</p><pre tabindex="0">&quot;&quot;&quot;Self-contained offline manual, traceability matrix and annotated file listing.&quot;&quot;&quot;
 
 import base64
 import hashlib
@@ -31787,7 +31859,8 @@ NOTES = {
     &quot;device_browser.py&quot;: &quot;Браузерная проверка карточки, выгрузок, настроек оборудования и выдачи пакета для Linux.&quot;,
     &quot;netbios.py&quot;: &quot;Проверка имени Windows по номеру агента и свежему снимку ОС. Запись изменения в историю актива.&quot;,
     &quot;agent_ip.py&quot;: &quot;Уточнение IPv4 подтверждённого АРМ через Wazuh и инвентаризацию сетевых интерфейсов с учётом конфликтов адресов.&quot;,
-    &quot;identity_browser.py&quot;: &quot;Сверка имени NetBIOS в списке, карточке, журнале изменений и поиске через браузер.&quot;,
+    &quot;test_z_windows_marker.py&quot;: &quot;Проверка учебной метки Windows по каналу, номеру события и источнику в заголовке.&quot;,
+    &quot;identity_browser.py&quot;: &quot;Проверка имени NetBIOS в реестре и карточке через браузер. Сверка с API и сохранённым названием. Историю изменений и поиск проверяют отдельно в tests/test_packages.py.&quot;,
     &quot;verify-agent.vbs&quot;: &quot;Подготовка журналов СНИ, проверка соединения агента и открытия журнала перед запуском задания.&quot;,
     &quot;test_packages.py&quot;: &quot;Проверки выдачи комплектов, конфликтов, привилегий и подтверждения связи.&quot;,
     &quot;industry.py&quot;: &quot;Сетевые сообщения, Kaspersky, Zabbix, пассивные источники АСУ ТП и произвольные события.&quot;,

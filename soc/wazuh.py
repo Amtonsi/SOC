@@ -119,6 +119,32 @@ def registered(db, agent, resolver=None):
         return aid
 
 
+# A quoted test message in the body of a real event must not change its origin.
+# Classic Wazuh logs can have a local timestamp before the WinEvtLog header.
+_XP_TEST_HEADER = re.compile(
+    r"(?:\d{4} [a-z]{3} +\d{1,2} \d{2}:\d{2}:\d{2}[ \t]+)?"
+    r"WinEvtLog:[ \t]*Application:[ \t]*\w+\(170\):[ \t]*SOC-QA[ \t]*(?=:|\Z)",
+    re.IGNORECASE | re.ASCII,
+)
+
+
+def windows_test_marker(data):
+    """Match the designated channel, event number and provider in one header."""
+    if not isinstance(data, dict):
+        return False
+    if "win" in data:
+        win = data["win"]
+        system = win.get("system") if isinstance(win, dict) else None
+        return (
+            isinstance(system, dict)
+            and system.get("channel") == "Application"
+            and system.get("providerName") == "SOC-QA"
+            and str(system.get("eventID")) == "170"
+        )
+    line = data.get("full_log")
+    return isinstance(line, str) and _XP_TEST_HEADER.match(line) is not None
+
+
 def archive_record(db, raw, ids, xp=None, resolver=None):
     try:
         row = decode(raw, site()["xp_agents"] if xp is None else xp)
@@ -139,15 +165,7 @@ def archive_record(db, raw, ids, xp=None, resolver=None):
         if isinstance(data, dict):
             data = dict(data)
             data.setdefault("timestamp", when.isoformat())
-        # Exclude the documented Windows Application test marker from real metrics.
-        test = False
-        if source == "windows":
-            sys = data.get("win", {}).get("system", {})
-            test = (sys.get("providerName") == "SOC-QA" and str(sys.get("eventID")) == "170") or bool(
-                re.search(
-                    r"WinEvtLog:\s*Application:.*?\b170\b.*?\bSOC-QA\b", str(data.get("full_log", "")), re.I
-                )
-            )
+        test = source == "windows" and windows_test_marker(data)
         return ingest(
             db,
             source,
