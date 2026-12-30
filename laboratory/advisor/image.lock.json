@@ -1,0 +1,16 @@
+{
+  "compose": {
+    "name": "compose.yaml",
+    "sha256": "23a38353e2f18e480008bcc6b5954c6a6ff291a4e6bbd1a4bedb87b536e1c59e",
+    "size": 627
+  },
+  "configId": "sha256:cd89974a5e537076968088d21e02c8fc77ce0ee002e7eb35e84cce7a13adffad",
+  "image": {
+    "name": "SOC-Advisor-0.1.0-linux-amd64.tar.gz",
+    "sha256": "f5b95599d48be47e2fab76820de43be42d80c3b895744250274fc906016d7713",
+    "size": 60225928
+  },
+  "imageId": "sha256:7448dd1d178f6307007f52b45997142b2740355f9a36f16bb4f188bbf4139fa6",
+  "platform": "linux/amd64",
+  "tag": "soc/advisor:0.1.0"
+}

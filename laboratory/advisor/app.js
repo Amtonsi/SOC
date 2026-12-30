@@ -338,9 +338,17 @@
       const response = await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify({case: data, question, previous}), credentials: "omit", redirect: "error",
         cache: "no-store", signal: AbortSignal.timeout(52000)});
+      if (response.status === 503) {
+        if (revision === rev) {
+          error("message", "Модель занята или временно недоступна. Вопрос остался в поле ввода. Повторите его через несколько секунд.");
+          $("flow").scrollTop = $("flow").scrollHeight;
+        }
+        return;
+      }
       if (!response.ok) throw new Error();
       result = await response.json();
     } catch {
+      if (revision !== rev) return;
       error("message", "Локальный обработчик не ответил. Система не менялась. Проверьте запуск модели и повторите вопрос.");
       $("flow").scrollTop = $("flow").scrollHeight;
       return;

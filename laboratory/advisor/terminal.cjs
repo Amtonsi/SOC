@@ -74,6 +74,11 @@ function callLocal(data) {
         method:body?"POST":"GET",headers,agent,signal:AbortSignal.timeout(52000),maxHeaderSize:16384},
       response=>{
         const problem = () => {response.destroy();reject(new Error("Local reply rejected"));};
+        if (response.statusCode === 503) {
+          response.destroy();
+          reject(Object.assign(new Error("Unavailable"), {code:"SOC_UNAVAILABLE"}));
+          return;
+        }
         if (response.statusCode!==200 || !/^application\/json(;|$)/i.test(response.headers["content-type"]||"")) {
           return problem();
         }
@@ -193,7 +198,14 @@ async function run(ask,write,exchange) {
       write("Вопрос не отправлен. Используйте короткую фразу без адресов и специальных знаков.");
       continue;
     }
-    const result=await exchange({case:view,question,previous});
+    let result;
+    try {
+      result=await exchange({case:view,question,previous});
+    } catch (error) {
+      if (error.code !== "SOC_UNAVAILABLE") throw error;
+      write("Модель занята или временно недоступна. Через несколько секунд повторите вопрос. Карточка и предыдущая тема сохранены.");
+      continue;
+    }
     display(Casebook.enrich(result,view,review,question,queue),write);
     previous=result.intent;
   }

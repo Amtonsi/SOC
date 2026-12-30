@@ -44,6 +44,18 @@ async function simulate(input, perform, example = false) {
 }
 
 async function main() {
+  const draft=["1", "", "1", "Что означает этот сигнал?", "Что дальше?", "Что дальше?", ""];
+  const previous=[], output=[];
+  await run(async()=>{assert(draft.length);return draft.shift();}, s=>output.push(s), async payload=>{
+    if (!payload) return {version:"0.1.0", release:"0.1.6", rules:catalog};
+    previous.push(payload.previous);
+    if(previous.length===2) throw Object.assign(new Error("busy"), {code:"SOC_UNAVAILABLE"});
+    return captured;
+  });
+  assert(!draft.length);
+  assert.deepEqual(previous,["none","suggest","suggest"]);
+  assert(output.some(s=>s.includes("занята") && s.includes("повторите")));
+  assert(!output.join("").includes("busy"));
   assert.throws(() => readCopy("file:///var/log/site.json", "json"));
   assert.throws(() => readCopy("\\\\fileserver\\source\\site.json", "json"));
   assert.throws(() => readCopy(site, "csv"));

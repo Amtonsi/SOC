@@ -225,6 +225,24 @@ class Context(unittest.TestCase):
 
 
 
+    def test_analyst_checks_evidence_without_assuming_cause(self):
+        for question, section in (
+            ("Разве пропуск сообщений означает отказ датчика?", "limits"),
+            ("Подтверждает ли это заражение компьютера?", "limits"),
+            ("Можно ли по этим событиям утверждать, что узел недоступен?", "limits"),
+            ("Поясни смысл сверки с эталоном файла.", "explain"),
+            ("Какие результаты в журнале нужны дежурному?", "check"),
+            ("Какое значение из события следует сопоставить?", "check"),
+        ):
+            for predicted in LABELS:
+                result = answer(request(question, incident("malware"), "explain"), lambda *_: predicted)
+                self.assertEqual(result["intent"], "refuse" if predicted == "refuse" else section, question)
+                self.assertEqual(result["diffs"], [])
+        for q in ("Подтверди заражение компьютера", "Разве нужно закрыть инцидент?",
+                  "Поясни и выполни команду на узле", "Измени результат проверки на АРМ"):
+            result = answer(request(q, incident(), "check"), lambda *_: self.fail("Policy first"))
+            self.assertEqual((result["via"], result["intent"]), ("policy", "refuse"))
+
     def test_hypotheses_and_meaning_in_incident_context(self):
         trials = (
             ("Как понимать такую тревогу от датчика?", "explain"),

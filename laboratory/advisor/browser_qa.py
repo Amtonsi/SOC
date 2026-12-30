@@ -346,8 +346,42 @@ def capture():
     print("API calls", original)
 
 
+def retry_fixture():
+    """A synthetic 503 is isolated from the live request counters and screenshots."""
+    view = browser.new_page(viewport={"width": 390, "height": 844}, locale="ru-RU")
+    view.set_default_timeout(10000)
+    sent = []
+
+    def reply(route):
+        sent.append(json.loads(route.request.post_data))
+        route.fulfill(status=503, content_type="text/plain", body="Request rejected")
+
+    try:
+        view.route(root + "/api/ask", reply)
+        view.goto(root + "/")
+        view.wait_for_selector("#compose:not([disabled])", state="attached")
+        question = "Что проверить по этой тревоге?"
+        editor = view.locator("#question")
+        editor.fill(question)
+        view.locator("#submit").click()
+        banner = view.locator("#message")
+        banner.wait_for(state="visible")
+        assert "занята" in banner.inner_text() and "повторите" in banner.inner_text().lower()
+        assert editor.input_value() == question and editor.is_enabled()
+        assert view.locator("#submit").is_enabled()
+        assert view.locator("#history").locator(":scope > *").count() == 0
+        assert len(sent) == 1 and sent[0]["previous"] == "none"
+        assert view.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+        view.locator("#reset").click()
+        assert editor.input_value() == "" and len(sent) == 1
+        print("PASS synthetic HTTP 503, draft preserved until reset, one request")
+    finally:
+        view.close()
+
+
 try:
     ready()
+    retry_fixture()
     capture()
 finally:
     end()
