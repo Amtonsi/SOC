@@ -1,0 +1,35 @@
+<group name="local,cisco_asa_lab,">
+
+  <!-- Выделяем отдельное сообщение об отказе доступа от нашей ASA. -->
+  <rule id="100200" level="3">
+
+    <!-- Уточняем стандартное правило ASA warning message. -->
+    <if_sid>64004</if_sid>
+
+    <!-- Проверяем код сообщения Cisco, распознанный декодером. -->
+    <id type="pcre2">^4-106023$</id>
+
+    <!-- Применяем правило только к ASA с указанным адресом Syslog. -->
+    <location type="pcre2">^10\.77\.40\.30$</location>
+
+    <description>Cisco ASA: отказ доступа от $(srcip) к $(dstip):$(dstport).</description>
+    <group>access_denied,</group>
+  </rule>
+
+  <!-- Выделяем серию отказов доступа с одного адреса источника. -->
+  <rule id="100201" level="10" frequency="10" timeframe="60">
+
+    <!-- Учитываем события, подходящие под наше первое правило. -->
+    <if_matched_sid>100200</if_matched_sid>
+
+    <!-- Адрес источника блокируемого трафика должен совпадать. -->
+    <same_srcip />
+
+    <!-- События должны поступать от одного источника Syslog. -->
+    <same_location />
+
+    <description>Cisco ASA: серия отказов доступа от $(srcip), порог 10 сообщений за 60 секунд.</description>
+    <group>asa_repeated_denies,</group>
+  </rule>
+
+</group>

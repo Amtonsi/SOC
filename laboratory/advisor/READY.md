@@ -16,7 +16,7 @@
 
 ```text
 f5b95599d48be47e2fab76820de43be42d80c3b895744250274fc906016d7713  SOC-Advisor-0.1.0-linux-amd64.tar.gz
-Qwen3.5-0.8B-Q8_0.gguf  0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c
+0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c  Qwen3.5-0.8B-Q8_0.gguf
 ```
 
 Файл модели монтируется отдельно в режиме чтения. Образ включает Python, библиотеки CPU, программу и синтетические примеры. Выпуск также содержит [лицензию модели](https://github.com/Amtonsi/SOC/releases/download/v0.1.6/Apache-2.0.txt), [уведомления об авторских правах](https://github.com/Amtonsi/SOC/releases/download/v0.1.6/SOC-Advisor-0.1.0-licenses.zip) и [исходники компонентов](https://github.com/Amtonsi/SOC/releases/download/v0.1.6/SOC-Advisor-0.1.0-sources.zip). Сохраните эти материалы вместе с поставкой.
@@ -69,8 +69,10 @@ fi
 test ! -e /run/soc-advisor
 test ! -L /run/soc-advisor
 docker info >/dev/null
-test -z "$(docker image ls -q --filter reference="$tag")"
-test -z "$(docker ps -aq --filter label=com.docker.compose.project=soc-advisor)"
+images=$(docker image ls -q --filter reference="$tag") || exit 1
+containers=$(docker ps -aq --filter label=com.docker.compose.project=soc-advisor) || exit 1
+test -z "$images"
+test -z "$containers"
 expected=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["imageId"])' "$src/image.lock.json")
 config_id=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["configId"])' "$src/image.lock.json")
 cd "$work"
@@ -105,6 +107,8 @@ test "$(stat -c '%a %u %G' /run/soc-advisor/advisor.sock)" = "660 11010 $group"
 python3 -B "$src/smoke.py" --docker
 ```
 
+Дождитесь двух строк `PASS` и нулевого кода возврата `smoke.py`. Первая строка подтверждает изоляцию контейнера, вторая — проверки правил, ответов и отказов. При повторной проверке перейдите в каталог с подготовленным `compose.yaml` и укажите в `src` путь к распакованным исходникам помощника.
+
 Контейнер работает без внешней сети и опубликованных портов. На АРМ откройте разрешённый SSH-туннель к сокету. Используйте свою учётную запись из выделенной группы и проверенный ключ хоста. Приведённый адрес замените адресом стенда.
 
 ```sh
@@ -115,6 +119,6 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8846:/run/soc-advisor/advisor.so
 
 ## Остановка и другие варианты
 
-В каталоге `/var/lib/soc-advisor-demo` выполните `docker compose -f compose.yaml down`. Автозапуск выключен. Для повторного запуска сверьте права каталога сокета и идентификатор образа. После перезагрузки хоста каталог в `/run` создайте заново с теми же параметрами. Если после остановки остался сокет, проверьте его тип, владельца и группу. Программа заново создаёт свой сокет при старте. Если обнаружили неожиданный файл, остановитесь и выясните его происхождение. Выполните из рабочего каталога `docker compose -f compose.yaml up -d --no-build --pull never assistant`. Дождитесь ответа службы и повторите проверки прав и `smoke.py`. Не меняйте права системных каталогов для устранения ошибок доступа.
+В каталоге `/var/lib/soc-advisor-demo` выполните `docker compose -f compose.yaml down`. Затем выполните `docker compose -f compose.yaml ps -aq`. Убедитесь, что обе команды завершились успешно и вторая не вывела идентификаторов. Образ, файл модели и настройки останутся на диске. Автозапуск выключен. Для повторного запуска сверьте права каталога сокета и идентификатор образа. После перезагрузки хоста каталог в `/run` создайте заново с теми же параметрами. Если после остановки остался сокет, проверьте его тип, владельца и группу. Программа заново создаёт свой сокет при старте. Если обнаружили неожиданный файл, остановитесь и выясните его происхождение. Выполните из рабочего каталога `docker compose -f compose.yaml up -d --no-build --pull never assistant`. Дождитесь ответа службы и повторите проверки прав и `smoke.py`. Не меняйте права системных каталогов для устранения ошибок доступа.
 
 [Архив зависимостей](https://github.com/Amtonsi/SOC/releases/download/v0.1.6/SOC-Advisor-0.1.0-runtime.zip) нужен для отдельной демонстрации на Windows или сборки из исходников. Для локальной сборки на Linux понадобится также базовый образ из комплекта SOC. Подробности приведены в [руководстве](README.md) и [ограничениях](SECURITY.md).

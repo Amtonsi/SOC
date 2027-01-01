@@ -1,0 +1,17 @@
+{
+  "scope": "Выписка из протокола, исходный файл хранится на стенде.",
+  "version": "0.1.6",
+  "archive_sha256": "a20f87150eb1e35ad59a0c8ef2109aba526dbfbed1064f1b23f2acaa85e1dce3",
+  "original_sha256": "805b71307def93dd7f5e7bdebcb02b954e2afe10deca72e2d473551b64847786",
+  "original_format": "log",
+  "checks": [
+    {
+      "id": "W10-005",
+      "at": "2026-12-30T14:46:23+00:00",
+      "name": "Windows 10 Education · инвентаризация ПО",
+      "status": "PASS",
+      "expected": "Сверить количество пакетов с общим числом записей Syscollector.",
+      "actual": "Доступны 14 из 14 записей, признак полноты установлен. Событие есть в индексе."
+    }
+  ]
+}

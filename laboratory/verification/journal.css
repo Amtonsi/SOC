@@ -1,0 +1,70 @@
+/* Search is optional. Without JavaScript all four headings and the original tables remain. */
+#journal [hidden]{display:none!important}
+#journal-controls{border:1px solid var(--line);background:var(--bg);padding:18px;border-radius:10px;margin-top:28px}
+.journal-states{display:flex;gap:8px;flex-wrap:wrap}
+.journal-states button{display:flex;gap:9px;align-items:center;font-size:13px;font-weight:570;white-space:nowrap}
+.journal-states b{font-weight:650}
+.journal-states button[aria-pressed=true]{background:var(--teal);color:var(--paper);border-color:var(--teal)}
+.journal-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:14px;align-items:end;margin-top:16px}
+.journal-fields label{font-size:13px;font-weight:570;min-width:0}
+.journal-fields input,.journal-fields select,.journal-fields button{height:43px}
+.journal-fields input,.journal-fields select{font:400 14px Golos,system-ui,sans-serif;width:100%;display:block;margin-top:5px;min-width:0}
+.journal-fields select{padding:0 9px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:7px}
+.journal-fields select:focus-visible{outline:3px solid #3ca9ea;outline-offset:3px}
+#journal-count{font-size:14px;color:var(--sub);margin:12px 0 18px;max-width:none}
+#journal-results tr:target{box-shadow:inset 4px 0 var(--teal);background:var(--soft)}
+#journal-results td:first-child a{font-weight:630}
+#journal-results td:first-child time{color:var(--sub);font-size:13px;font-weight:440}
+#journal-query::placeholder{color:var(--sub);opacity:1}
+#journal-results h4{margin-top:16px}
+@media screen and (min-width:761px){
+  #journal-results table{table-layout:fixed}
+  #journal-results th:first-child{width:22%}
+  #journal-results th:nth-child(2){width:24%}
+  #journal-results th:last-child{width:18%}
+  #journal-results td:last-child a{font-size:13px}
+}
+@media screen and (max-width:760px), screen and (min-width:911px) and (max-width:1060px){
+  #journal-controls{padding:13px}
+  .journal-fields{grid-template-columns:1fr;gap:10px}
+  .journal-states button{font-size:12px;padding:7px 10px;gap:5px;min-height:38px}
+  .journal-fields input,.journal-fields select{font-size:16px}
+  #journal-results table:has(td[data-label]){min-width:0}
+  #journal-results table:has(td[data-label]) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #journal-results tr:has(td[data-label]){display:block;padding:9px 14px 14px;border-bottom:1px solid var(--line)}
+  #journal-results tr:last-child{border-bottom:0}
+  #journal-results td[data-label]{display:block;border:0;padding:6px 0}
+  #journal-results td[data-label]:before{content:attr(data-label);display:block;font-size:12px;font-weight:600;color:var(--sub);margin:4px 0}
+  #journal-results td:first-child a{font-size:17px}
+}
+@media print{
+  /* The guide prints on white paper even when the screen uses the night theme. */
+  :root[data-mode=night]{
+    color-scheme:light;--ink:#153246;--sub:#496275;--teal:#016c67;--paper:#fff;
+    --bg:#f1f5f7;--line:#d8e4e9;--soft:#ecf8f6;--caution:#805007;--cbox:#fff6e5
+  }
+  #journal-controls{display:none!important}
+  #journal-count{color:#111;font-size:10pt;break-after:avoid}
+  #journal-results td,#journal-results th{padding:6px;overflow-wrap:anywhere}
+}
+#transfer,[id^="feature-"]{scroll-margin-top:88px}
+.matrix-note{font-size:inherit;line-height:1.45;margin:8px 0}
+.matrix-checks{display:flex;flex-wrap:wrap;gap:7px 13px;margin:10px 0 3px}
+.matrix-checks a{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:650;white-space:nowrap}
+.matrix-checks .status{font-size:10px}
+@media print{.matrix-checks a{color:inherit;font-size:9pt}.matrix-checks .status{font-size:8pt}}
+#transfer-table th:first-child{width:29%}
+#transfer-table th:last-child{width:25%}
+#transfer-table td:first-child{font-weight:400}
+#transfer-table [id^="feature-"]{font-weight:650}
+#transfer-table td:nth-child(2) p{margin-top:0}
+@media screen and (max-width:1150px){
+  #transfer-table table,#transfer-table tbody,#transfer-table tr,#transfer-table td{display:block;width:100%;min-width:0}
+  #transfer-table thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  #transfer-table tr{padding:10px 14px;border-bottom:1px solid var(--line)}
+  #transfer-table tr:last-child{border:0}
+  #transfer-table td{padding:6px 0;border:0}
+  #transfer-table td:nth-child(n+2)::before{display:block;font-size:12px;font-weight:650;color:var(--sub);margin:2px 0 6px}
+  #transfer-table td:nth-child(2)::before{content:"Проверки выпуска"}
+  #transfer-table td:nth-child(3)::before{content:"Исходная проверка переноса"}
+}

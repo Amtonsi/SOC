@@ -1,0 +1,1146 @@
+{
+  "repositories": {
+    "windows-local-password-policy": {
+      "url": "https://github.com/Amtonsi/windows-local-password-policy",
+      "commit": "2486ed51088d1509a6a7d7f263d0f2b4dceed29f",
+      "files": {
+        ".gitattributes": {
+          "bytes": 54,
+          "sha256": "3e4715235ee8c2c60716ba090bef44157274c2e7234020cf36bff4ab28fa2f0f",
+          "lines": 2
+        },
+        "PasswordPolicy_Universal.bat": {
+          "bytes": 238862,
+          "sha256": "9737046c2476700be26e10bdec9a39cede370aacb81306b08b19d0f0d170d85f",
+          "lines": 1607
+        },
+        "README.md": {
+          "bytes": 20506,
+          "sha256": "d0837d6fcd01d69e9722f6eaf612d6436a7e7b75aba21e4c4a18420a051c62e5",
+          "lines": 136
+        },
+        "SHA256SUMS.txt": {
+          "bytes": 2462,
+          "sha256": "f53bd17e6d3867b15fdd107cbe644d7f63f73a1ada6f393316f83bad702f2273",
+          "lines": 26
+        },
+        "docs/listing-full.md": {
+          "bytes": 247829,
+          "sha256": "1afe3b065db1f5909d4e58182c53a9e0fbb58c18a2645e6e4698be787faf60e1",
+          "lines": 2873
+        },
+        "docs/listing.md": {
+          "bytes": 2610,
+          "sha256": "bbf2ec675206b97df0b675cd795b6f5c073ce99400da950865ec53b38fcfa7b0",
+          "lines": 38
+        },
+        "docs/listing/build-ppw-policy-reader.md": {
+          "bytes": 7911,
+          "sha256": "5c57196d5139e8947f120af2f0111c5398179febad026f2c83adc5caf6f265b0",
+          "lines": 173
+        },
+        "docs/listing/build-ppw-policy-restore.md": {
+          "bytes": 8111,
+          "sha256": "fbb4422acfb913b87206cce3b18021a27c17ef15feecf7bf204c813ae1f54617",
+          "lines": 175
+        },
+        "docs/listing/js-01.md": {
+          "bytes": 34104,
+          "sha256": "f3c0d30e8c38369279b63bbda2b2f51d683b34b169cef19d63fb91806c179024",
+          "lines": 273
+        },
+        "docs/listing/js-02.md": {
+          "bytes": 5203,
+          "sha256": "c25a51cdfe278a30c7bdc100d6c1164b7d65a5d10dfdb472abea747ea7524d71",
+          "lines": 37
+        },
+        "docs/listing/js-03.md": {
+          "bytes": 27451,
+          "sha256": "ff2dd6dcaf3a177151b0c400f7484f28532ed0a9fea2797f08ebd7c209cd4278",
+          "lines": 275
+        },
+        "docs/listing/js-04.md": {
+          "bytes": 11307,
+          "sha256": "94a4934311723005e5f3a0ef731d9ad84f1712b6001c65bb9f96266fc2c87132",
+          "lines": 140
+        },
+        "docs/listing/js-05.md": {
+          "bytes": 20421,
+          "sha256": "bb4c58d907fea9241dba03a7b129bd99082b039670b6307238555ad402a858b8",
+          "lines": 211
+        },
+        "docs/listing/js-06.md": {
+          "bytes": 15642,
+          "sha256": "af5a188c9ee34cd585bce5399aa90997d199d9f426fea6ffac3cd19ffd213ca7",
+          "lines": 105
+        },
+        "docs/listing/js-07.md": {
+          "bytes": 5191,
+          "sha256": "0ba4c8e9405fa010f7a655a14f3b3232e3969795164cc43ca8d0ac0199b8b1da",
+          "lines": 59
+        },
+        "docs/listing/js-08.md": {
+          "bytes": 10538,
+          "sha256": "1e7978b919dfb2f94a3b451cd327abe51184a870e38737c6c6aad62d460a5fcb",
+          "lines": 91
+        },
+        "docs/listing/js-09.md": {
+          "bytes": 3554,
+          "sha256": "dad0ea7ab07d72e6465c77aa5db504073541665fcaeb93032f57d877e0b35aa7",
+          "lines": 31
+        },
+        "docs/listing/js-10.md": {
+          "bytes": 40895,
+          "sha256": "f27b47094a7a017aedd1affaf9fe5d7448edf3b6b9b02f208cabab1cc5cf9b4e",
+          "lines": 312
+        },
+        "docs/listing/js-11.md": {
+          "bytes": 6319,
+          "sha256": "4083925d2834ef5ed4d1649960323670a197087027e71bfb98f5de8ca360f6f0",
+          "lines": 57
+        },
+        "docs/listing/launcher.md": {
+          "bytes": 9875,
+          "sha256": "0b83089f9412bc0a533e3fbd2bbbbbb6659159ebda454dca592c3a64e56317bc",
+          "lines": 88
+        },
+        "docs/listing/ppw-policy-native-common.md": {
+          "bytes": 10714,
+          "sha256": "0ba4ec55f5eade57ac7537bb6b9f485508b1156c0a57042d0e9a0c8f3ae7acf9",
+          "lines": 318
+        },
+        "docs/listing/ppw-policy-reader.md": {
+          "bytes": 15255,
+          "sha256": "1018dfe9c7200767f497714642d090216cc48c56a0b2f03060ea54ca8c2b34d4",
+          "lines": 268
+        },
+        "docs/listing/ppw-policy-restore.md": {
+          "bytes": 17035,
+          "sha256": "8d46fdb551ac0d7f411bfdc04ad1bc9d04a5af7be616c469660f0c6e03a64ccb",
+          "lines": 317
+        },
+        "examples/PasswordPolicy_Example_Report.html": {
+          "bytes": 16876,
+          "sha256": "25288390a27ec196c032e1ba96f2231e90447d1eaf47ae0a2873b61cbce16c51",
+          "lines": 36
+        },
+        "src/native/build_ppw_policy_reader.py": {
+          "bytes": 7760,
+          "sha256": "6d5a62e9b1fb399a7fed809dc56c17a13442c4318eae31ffec6ecbb9f4eb58ba",
+          "lines": 167
+        },
+        "src/native/build_ppw_policy_restore.py": {
+          "bytes": 7959,
+          "sha256": "d34d43527415b5b5eb1ce073a3d8bf070135926f3b9541ef9bb613f4928cf73f",
+          "lines": 169
+        },
+        "src/native/ppw_policy_native_common.h": {
+          "bytes": 10568,
+          "sha256": "f0b2f4c0f7c8dcb29e9eb28cd465260568003b2b131be09536d81128a1d76c12",
+          "lines": 312
+        },
+        "src/native/ppw_policy_reader.c": {
+          "bytes": 15116,
+          "sha256": "61dce047d59c00ac49a0c103eeb645eceec32185e0f71d8ff90f461daafae3bc",
+          "lines": 262
+        },
+        "src/native/ppw_policy_restore.c": {
+          "bytes": 16895,
+          "sha256": "e498a509d8bfdd1ca92af2bfd962ab52178ca7b5edf97c0364fd4dcf8c3443d7",
+          "lines": 311
+        }
+      }
+    },
+    "wazuh-usb-monitoring-lab": {
+      "url": "https://github.com/Amtonsi/wazuh-usb-monitoring-lab",
+      "commit": "d4a459e95970de1d8019a249f5a5386d5aa03cd4",
+      "files": {
+        ".gitattributes": {
+          "bytes": 46,
+          "sha256": "94e70bea2d370026fbf449c38307266cbc71eaec1b46744f016fea2d0b4799cf",
+          "lines": 3
+        },
+        "README.md": {
+          "bytes": 7515,
+          "sha256": "7b4d008d992d96948386d141fb97e617eb58f342bbb5d274de7f110c244a107a",
+          "lines": 46
+        },
+        "article.md": {
+          "bytes": 30466,
+          "sha256": "4038d79a42552714fd2f47e7903a79a6d31637b389e3792f9763e6895627c8ac",
+          "lines": 196
+        },
+        "assets/architecture.svg": {
+          "bytes": 6044,
+          "sha256": "ae4071effed529dad9b468292ec0a4ecf8e6511502e604f66d16126fc3189115",
+          "lines": 79,
+          "root": "{http://www.w3.org/2000/svg}svg"
+        },
+        "assets/cover.svg": {
+          "bytes": 5467,
+          "sha256": "6c9673d8f9dfbbd8876440373f59419b7d285b25cec9118fb6b3bcfbe8d0e425",
+          "lines": 79,
+          "root": "{http://www.w3.org/2000/svg}svg"
+        },
+        "code/USB-passwords-dashboard.ndjson": {
+          "bytes": 14460,
+          "sha256": "41e320cc66eee934815023d0b39c7cb71f1e092bc0fc61c4ea7e3e7b571c45e0",
+          "lines": 9,
+          "objects": {
+            "index-pattern": 1,
+            "visualization": 5,
+            "search": 2,
+            "dashboard": 1
+          }
+        },
+        "code/agent-localfile.xml": {
+          "bytes": 255,
+          "sha256": "ad071058e257790e69654b739357d730a40878a942e890beb3eb6d58d43c84ef",
+          "lines": 6,
+          "root": "localfile"
+        },
+        "code/build-dashboard.py": {
+          "bytes": 6927,
+          "sha256": "2ee53324688145933298d49be040ca48714a0a7098f91606f723d83cee943344",
+          "lines": 99
+        },
+        "code/password/PasswordAudit.Native.cs": {
+          "bytes": 8631,
+          "sha256": "55bde9524a09c3e1daf224b31f7a6ccb0edfe24c9def119dc1d4202d6c2efd36",
+          "lines": 142
+        },
+        "code/password/collect-password-audit-xp.vbs": {
+          "bytes": 39990,
+          "sha256": "5a9867660b5cd0c83c36a27b235bf550c080e348b7a94b8eff88417b9ba65bbd",
+          "lines": 964
+        },
+        "code/password/collect-password-audit.ps1": {
+          "bytes": 10768,
+          "sha256": "a3961916d8e9e607218cfeb13f203f3e0a79e832b4f3aeaa66850ca9872ba734",
+          "lines": 168
+        },
+        "code/password/install-task-xp.cmd": {
+          "bytes": 1564,
+          "sha256": "250f5c38f2d61febf90cf8510b25e86aab1b76e2a73a9376ff4230bfd3fca163",
+          "lines": 36
+        },
+        "code/password/install-task.ps1": {
+          "bytes": 7506,
+          "sha256": "76433670184957ac7f707aa09dc69db4936e1661325cec43d3feb3e9c2227e03",
+          "lines": 103
+        },
+        "code/password/wazuh-localfile.xml": {
+          "bytes": 358,
+          "sha256": "8ff6eea2b9370b30976906b843013b82a3ac04cf064abcdaf3887402bbb1e43f",
+          "lines": 6,
+          "root": "localfile"
+        },
+        "code/usb-storage.ps1": {
+          "bytes": 4133,
+          "sha256": "27bab43388f5d68dbbd662f1a0652d04a92ddbd27727d4d34601ce20cdf8803c",
+          "lines": 112
+        },
+        "code/usb-storage.vbs": {
+          "bytes": 5310,
+          "sha256": "26b8ef9bea23c23deda98d885c34a246b9d9c0f3ae0dca9d02f469cfd051f5cb",
+          "lines": 142
+        },
+        "code/usb-task-win7.xml": {
+          "bytes": 842,
+          "sha256": "381dbb11692fdddaaf97a2183698e578cc3f9d92d798f0299b207cd53e77170b",
+          "lines": 20,
+          "root": "{http://schemas.microsoft.com/windows/2004/02/mit/task}Task"
+        },
+        "code/usb_storage_rules.xml": {
+          "bytes": 1182,
+          "sha256": "9322e60fa87cb9d451d7eedbfb19454965d5ca4424c6825995678f7f7f9d1a14",
+          "lines": 27,
+          "root": "group"
+        },
+        "code/verify-server.sh": {
+          "bytes": 627,
+          "sha256": "5d09abbaaaecd48ce39a81e45792ef93c5fa5e01886fe6228017e7a031ff4e1e",
+          "lines": 13
+        },
+        "docs/LISTINGS.md": {
+          "bytes": 13508,
+          "sha256": "128de3af9150669b2a7747e6bb9036b560e04031d93dcc9b8aad1cda80a44861",
+          "lines": 115
+        },
+        "docs/VERIFY.md": {
+          "bytes": 14512,
+          "sha256": "6fe11471513c09fd3d4cb768e27e8b7c8138511e1094f7539bf24c0234b7b658",
+          "lines": 175
+        },
+        "docs/listings/USB-passwords-dashboard.ndjson.md": {
+          "bytes": 20113,
+          "sha256": "18fc7d74509abd7be5588cfe9acf4054c2add4d0aaaf774a81606d6508440c66",
+          "lines": 310
+        },
+        "docs/listings/agent-localfile.xml.md": {
+          "bytes": 1214,
+          "sha256": "9e838a2a333d05e73ca53f5f282a0ae54ee7cda6374226632a2c411ba1ae88ba",
+          "lines": 18
+        },
+        "docs/listings/build-dashboard.py.md": {
+          "bytes": 10600,
+          "sha256": "afbf25320dd0ca5a9c737c355a64882fe42981a09b3738613d12c0ee4db88dae",
+          "lines": 153
+        },
+        "docs/listings/password/PasswordAudit.Native.cs.md": {
+          "bytes": 10979,
+          "sha256": "c5681a378f29cd278332f856278983a5f9270b3c4f1df64c3823a46308a3b141",
+          "lines": 182
+        },
+        "docs/listings/password/collect-password-audit-xp.vbs.md": {
+          "bytes": 25677,
+          "sha256": "d5ff891f16be8cbd7136ae34c41d5f86466437e3b176ab15f9622f378c0fd979",
+          "lines": 555
+        },
+        "docs/listings/password/collect-password-audit.ps1.md": {
+          "bytes": 13912,
+          "sha256": "20342dbe77975ea9e71043917fae94f9ebb7ce4387a97bbfcb3c02f285b70204",
+          "lines": 215
+        },
+        "docs/listings/password/install-task-xp.cmd.md": {
+          "bytes": 3326,
+          "sha256": "eb85282fcad43bc78c9cd673be412e162b03eed012a55062d72c6d10a07d3552",
+          "lines": 62
+        },
+        "docs/listings/password/install-task.ps1.md": {
+          "bytes": 9673,
+          "sha256": "54c66b0602b0ca68d34cc474dc8b41103552bffa87fa1bb15d44edf7bea2db5f",
+          "lines": 136
+        },
+        "docs/listings/password/wazuh-localfile.xml.md": {
+          "bytes": 1273,
+          "sha256": "cf3ddca30a4f74207e6407f5648b6c1b7e36a5e5693bb9f81d289240f3d28080",
+          "lines": 18
+        },
+        "docs/listings/usb-storage.ps1.md": {
+          "bytes": 7255,
+          "sha256": "8eff25907d7f3e2dd1a4dabe74ce51998860c8ce3527d5936eec6957bcd38c2b",
+          "lines": 159
+        },
+        "docs/listings/usb-storage.vbs.md": {
+          "bytes": 8533,
+          "sha256": "2bfcce11c80fc009dc1f778216d65667b02e8665ad7d8dc2450ed2fc55c250b7",
+          "lines": 189
+        },
+        "docs/listings/usb-task-win7.xml.md": {
+          "bytes": 2262,
+          "sha256": "4697e63421709bd043c744acb6aae23d409e5ed1230b521562d541c596414973",
+          "lines": 46
+        },
+        "docs/listings/usb_storage_rules.xml.md": {
+          "bytes": 2836,
+          "sha256": "8380cf9aaae93f9e35ee64c8652b25809d4170697ec8d9992659847687d1604f",
+          "lines": 53
+        },
+        "docs/listings/verify-server.sh.md": {
+          "bytes": 2502,
+          "sha256": "a965849fec5236e3c320bb213da8955240cc118d7a53b9bf9d2d5b04f150a984",
+          "lines": 39
+        },
+        "results/README.md": {
+          "bytes": 10368,
+          "sha256": "6dad9f734b2650eb13ca08d3141c92f646412a9251a38bb986b902bb1aa0d2ac",
+          "lines": 69
+        },
+        "results/acceptance.jsonl": {
+          "bytes": 1772,
+          "sha256": "1a52722fa6fb38bcb9eb24dc70f409b4c66cb5beb01c77b630334373163a221f",
+          "lines": 4,
+          "records": 4
+        },
+        "results/dashboard-filtered.png": {
+          "bytes": 133584,
+          "sha256": "0d6053217aa606d31a2cf081063bfa3d29ae4ca3e05c30725d96cb046201af99"
+        },
+        "results/dashboard.png": {
+          "bytes": 218198,
+          "sha256": "28640545eabaaa401649ddc2313ab499fe4233c8f5b4c707718725dc8ae5ef67"
+        },
+        "results/usb-transitions.csv": {
+          "bytes": 512,
+          "sha256": "ccb3ce772db880124aed6a1cfc8f75606c0a06351c146b9f7d5f2035bc44fe2e",
+          "lines": 8
+        }
+      }
+    },
+    "wazuh-password-audit-lab": {
+      "url": "https://github.com/Amtonsi/wazuh-password-audit-lab",
+      "commit": "baee0124c1f0d897de24f7af38c1718cae3b8f5a",
+      "files": {
+        ".gitattributes": {
+          "bytes": 99,
+          "sha256": "dc0d8f69546ed06695ced84c57ecc003cc58e64acd2895b22ceaaad6520a0d49",
+          "lines": 5
+        },
+        ".gitignore": {
+          "bytes": 482,
+          "sha256": "86dfd66545a59e1903f6eea650b6e9d76fc11053775c213922d17cfef86d6203",
+          "lines": 26
+        },
+        "README.md": {
+          "bytes": 8017,
+          "sha256": "d07bb5567771653762eb0ee80009e64001b93d7acff1b3576bd8c80aef7ff2f6",
+          "lines": 78
+        },
+        "article.md": {
+          "bytes": 36264,
+          "sha256": "98a3112386c2532e46de54869bdded497498abb9578eb72763f4272249eb013a",
+          "lines": 311
+        },
+        "assets/images/architecture-flow.svg": {
+          "bytes": 9669,
+          "sha256": "53c9ddef2ffdccfb5de97cdad6636d78fadb6e2cf39440ccacdc6258267c20d1",
+          "lines": 108,
+          "root": "{http://www.w3.org/2000/svg}svg"
+        },
+        "assets/images/cover.png": {
+          "bytes": 61208,
+          "sha256": "e20e05bc9db7a5e1a223ce586222d184bad4263614858da608c2812c583d4986"
+        },
+        "assets/images/cover.svg": {
+          "bytes": 4177,
+          "sha256": "1a3ba98998772bd4c886f806b57f9856f4cc7e851d5fcfad08acecd9915c31bf",
+          "lines": 52,
+          "root": "{http://www.w3.org/2000/svg}svg"
+        },
+        "assets/images/wazuh-overview.jpg": {
+          "bytes": 98051,
+          "sha256": "700d329bd17350d351a1fa1de86c2374ac31ed7693e7857bbf48598352722b60"
+        },
+        "assets/images/wazuh-users.jpg": {
+          "bytes": 80722,
+          "sha256": "020c4009782d4e4eb05fac96ae8ca20feb3eb9d5a448db4c3a3207e9b732fd29"
+        },
+        "code/PasswordAudit.Native.cs": {
+          "bytes": 8631,
+          "sha256": "55bde9524a09c3e1daf224b31f7a6ccb0edfe24c9def119dc1d4202d6c2efd36",
+          "lines": 142
+        },
+        "code/SHA256SUMS.txt": {
+          "bytes": 2964,
+          "sha256": "ec618a4ecf6d62bb218b94137a1cfbd87462b6aec23c11a1518e1b52ba60c4a4",
+          "lines": 32
+        },
+        "code/collect-password-audit-xp.vbs": {
+          "bytes": 39990,
+          "sha256": "5a9867660b5cd0c83c36a27b235bf550c080e348b7a94b8eff88417b9ba65bbd",
+          "lines": 964
+        },
+        "code/collect-password-audit.ps1": {
+          "bytes": 10768,
+          "sha256": "a3961916d8e9e607218cfeb13f203f3e0a79e832b4f3aeaa66850ca9872ba734",
+          "lines": 168
+        },
+        "code/dashboard/HOSTS.vega.json": {
+          "bytes": 19096,
+          "sha256": "c1d074f970ea40522d642bbced24cfc51c5ffedcf69f5b48be4e5034f46a9069",
+          "lines": 834
+        },
+        "code/dashboard/KPI.vega.json": {
+          "bytes": 8878,
+          "sha256": "b7db1076c6b60d25245a2afc95c81c6254dd8f6ee6f07f51b4eabe5c4c860361",
+          "lines": 367
+        },
+        "code/dashboard/USERS.vega.json": {
+          "bytes": 23222,
+          "sha256": "3eae9dcf02a5562200b1bd993d3d1c2a0018f3c4fc6f149022a823be9b71b434",
+          "lines": 1005
+        },
+        "code/dashboard/Wazuh-Password-Audit-v2.ndjson": {
+          "bytes": 43895,
+          "sha256": "d9d609d542487755efc8dd35d6fd9372fadbedfa495dbd770e2158901a01b3fe",
+          "lines": 4,
+          "objects": {
+            "visualization": 3,
+            "dashboard": 1
+          }
+        },
+        "code/dashboard/builder.py": {
+          "bytes": 18176,
+          "sha256": "693f32ec82002be23fabf61d1c3bf13c3c3969979d916047c4b624fb37efd7d5",
+          "lines": 213
+        },
+        "code/dashboard/manifest.json": {
+          "bytes": 521,
+          "sha256": "a0de0fd2e975b8d34b9e4e722078855507dc09d2d2820a820b7c81338ce30450",
+          "lines": 10
+        },
+        "code/dashboard/validate.cjs": {
+          "bytes": 6875,
+          "sha256": "80142b430747c7abf58444328b2ad230d73e14f3f58167c4bc8df5231da02e11",
+          "lines": 56
+        },
+        "code/deploy-windows.ps1": {
+          "bytes": 30944,
+          "sha256": "0eefa4852f42355c4f532d9fea704ff6a4170e91877e80915e763c015effa917",
+          "lines": 447
+        },
+        "code/deploy-xp.vbs": {
+          "bytes": 52976,
+          "sha256": "7e773fa80e14106ec73fbff6cb1b4c510d1666fc4239f91966525b42bce03a1c",
+          "lines": 1198
+        },
+        "code/existing-index-mapping.json": {
+          "bytes": 3632,
+          "sha256": "6becb14b8d5a7c434681a5d356b2d0879824c61e74d2432df4e9435f03e1c4fa",
+          "lines": 137
+        },
+        "code/finish-xp-audit.vbs": {
+          "bytes": 74092,
+          "sha256": "09ae6ced4ac61593a31465f3169ad80dd38dbc14b536683d47bb66b62153d7b2",
+          "lines": 1567
+        },
+        "code/indexer-template.http": {
+          "bytes": 4057,
+          "sha256": "937369d3ecfd05b5a135997ff3404b9d563c844a7603fb3371cd216fbd2a2174",
+          "lines": 145
+        },
+        "code/install-task-xp.cmd": {
+          "bytes": 1564,
+          "sha256": "250f5c38f2d61febf90cf8510b25e86aab1b76e2a73a9376ff4230bfd3fca163",
+          "lines": 36
+        },
+        "code/install-task.ps1": {
+          "bytes": 7506,
+          "sha256": "76433670184957ac7f707aa09dc69db4936e1661325cec43d3feb3e9c2227e03",
+          "lines": 103
+        },
+        "code/launch-setup.vbs": {
+          "bytes": 17268,
+          "sha256": "c5dafbb71ff62527a502731f49f15dc48dcb687cee28f8672458e271741dc0be",
+          "lines": 961
+        },
+        "code/queries.http": {
+          "bytes": 924,
+          "sha256": "f52caabc403fee9691d8da4194f1e5ea6d96710848e7cbe3f56e74ec682bd225",
+          "lines": 25
+        },
+        "code/server/config.example.json": {
+          "bytes": 667,
+          "sha256": "ad68b03ec1399e5240dddfa9f2418d372821c0bdee3c14fcaefa3def1395234d",
+          "lines": 18
+        },
+        "code/server/config.lab.json": {
+          "bytes": 667,
+          "sha256": "8c999f08ad426c2f0c8fa946aa3b4ddc95d42e61871b648f0ab8fb70c2104a69",
+          "lines": 18
+        },
+        "code/server/current-index-mapping.json": {
+          "bytes": 3145,
+          "sha256": "ad47ef4d23b31387d7190be0100010716310ce214c85958f203f9c8f6c2e8264",
+          "lines": 159
+        },
+        "code/server/expected-agents.example.json": {
+          "bytes": 94,
+          "sha256": "8d7c3b652a747c9cf080d624b634aae68006591c638bb20289c86782621ef4e0",
+          "lines": 3
+        },
+        "code/server/expected-agents.lab.json": {
+          "bytes": 442,
+          "sha256": "ea37b9db6d7627c1f633a643e7ce8b4966e2d6b173cc64e0891632072df91596",
+          "lines": 26
+        },
+        "code/server/indexer-auth.example.json": {
+          "bytes": 113,
+          "sha256": "e7687e8e9d62b7493e257cf252a80bf947a33caa21697083e289f85b3192e236",
+          "lines": 4
+        },
+        "code/server/materialize_password_state.py": {
+          "bytes": 26357,
+          "sha256": "9464c77b20d37939a3f8a0960e42834a6738e4f74446dbedbeb24d289df8ca11",
+          "lines": 539
+        },
+        "code/server/test_materialize_password_state.py": {
+          "bytes": 11135,
+          "sha256": "618da182d9f97636cba9992565e93631e1967ef949d7feef22b2ea1061f39b67",
+          "lines": 237
+        },
+        "code/server/wazuh-password-audit-state.service": {
+          "bytes": 507,
+          "sha256": "16f65d2ee6c31b70c620c48bd6fa98387f7c51462f0dd598d2d3811a97f1d725",
+          "lines": 20
+        },
+        "code/server/wazuh-password-audit-state.timer": {
+          "bytes": 225,
+          "sha256": "32ddc061ae61e15f0274f6ba41df3e6b54a625d459e52f50e2db84689d15fbaa",
+          "lines": 12
+        },
+        "code/verify-package.ps1": {
+          "bytes": 5107,
+          "sha256": "b237511233b23f2fdfdfa26e4c539a26d0e59fcacd4b592412f181eec89542e9",
+          "lines": 68
+        },
+        "code/wazuh-group-agent.conf.example": {
+          "bytes": 421,
+          "sha256": "0cee632f9f618609420b52e634f9b64c5be81db9a0e13e6402bbff1e93833529",
+          "lines": 8
+        },
+        "code/wazuh-localfile.xml": {
+          "bytes": 358,
+          "sha256": "8ff6eea2b9370b30976906b843013b82a3ac04cf064abcdaf3887402bbb1e43f",
+          "lines": 6,
+          "root": "localfile"
+        },
+        "docs/architecture.md": {
+          "bytes": 5862,
+          "sha256": "d8e0e897440e4db82b84554e5613348e9213c54600efb4f5e1ea0f5e678aa622",
+          "lines": 72
+        },
+        "docs/dashboard-import.md": {
+          "bytes": 4324,
+          "sha256": "9f8faefcc89f62e902408e5bbb4464a2c6e4ffc88342fe7abec1e41eda066303",
+          "lines": 57
+        },
+        "docs/reproducibility.md": {
+          "bytes": 20375,
+          "sha256": "a23b99b287011b75fa3cd8b20cc54cd3a21987111eee4f0168a403dd71528630",
+          "lines": 141
+        },
+        "docs/scripts.md": {
+          "bytes": 51095,
+          "sha256": "55bb67cbc230bf74f27bde754c46e35e1ae499dd3cbcadcf42b7a10d2579307b",
+          "lines": 468
+        },
+        "docs/source-listings/01-collect-password-audit.ps1.md": {
+          "bytes": 12806,
+          "sha256": "19b415ddacd305a1f7837c053d4805e01579370404659b6414cce8f0f71388d5",
+          "lines": 190
+        },
+        "docs/source-listings/02-PasswordAudit.Native.cs.md": {
+          "bytes": 10661,
+          "sha256": "a5caf7f18ed6778be5570d949959c15a0a6aff89deaf48bf6c57eb3b2f913f16",
+          "lines": 164
+        },
+        "docs/source-listings/03-collect-password-audit-xp.vbs.md": {
+          "bytes": 22578,
+          "sha256": "04612d7c7cf8e3514384453681473b3bb4ba232fc4d55debc48cb689d551f89f",
+          "lines": 502
+        },
+        "docs/source-listings/04-deploy-windows.ps1.md": {
+          "bytes": 32748,
+          "sha256": "82641fc0e01b8ae1fff3cb976ec63d7e7fee06a46e6323dace8a47fb61945998",
+          "lines": 469
+        },
+        "docs/source-listings/05-install-task.ps1.md": {
+          "bytes": 9269,
+          "sha256": "15becba2946b5ca920b092abba98b44715bef4823194b986a395e37e8d743755",
+          "lines": 125
+        },
+        "docs/source-listings/06-launch-setup.vbs.md": {
+          "bytes": 10709,
+          "sha256": "7583ddc7a8b4ab614a1106029e0c193e9edba3ee09de159daa749d0de5d1223a",
+          "lines": 662
+        },
+        "docs/source-listings/07-finish-xp-audit.vbs.md": {
+          "bytes": 39443,
+          "sha256": "f22f0a320100ec2679ab07f39710b55ad6095fbad7f287647bbff7a75125ad42",
+          "lines": 804
+        },
+        "docs/source-listings/08-deploy-xp.vbs.md": {
+          "bytes": 28560,
+          "sha256": "663b5467cb312e62092bb04127326cc7a50b5142ead785326eae7b9a8ad0472c",
+          "lines": 620
+        },
+        "docs/source-listings/09-install-task-xp.cmd.md": {
+          "bytes": 3655,
+          "sha256": "96f99c8d1c3b5a598550c8ffca701efae87346cb145ff5c1dbb4f0e989e37cd9",
+          "lines": 58
+        },
+        "docs/source-listings/10-wazuh-localfile.xml.md": {
+          "bytes": 2001,
+          "sha256": "dc335f51130ef65fac06d7bd12906ef0bcb9a09313f7f3193c2c87710a7fdafc",
+          "lines": 28
+        },
+        "docs/source-listings/11-wazuh-group-agent.conf.example.md": {
+          "bytes": 2211,
+          "sha256": "f610cc9d1cfb4196c9c36aab8d6cffc02457c46c4163efbb3c7a16b44b2f6223",
+          "lines": 30
+        },
+        "docs/source-listings/12-indexer-template.http.md": {
+          "bytes": 5698,
+          "sha256": "b131b41efbcc4f407b297e20c8a9ec1ff16273b221eb9a225bfc33732d2c0220",
+          "lines": 167
+        },
+        "docs/source-listings/13-existing-index-mapping.json.md": {
+          "bytes": 5302,
+          "sha256": "af391279c5098f9b516f823f843d13a71b979eb5c2b0bde3f7ebe43aff5525ab",
+          "lines": 159
+        },
+        "docs/source-listings/14-queries.http.md": {
+          "bytes": 2637,
+          "sha256": "d0e17f01013abb16528eed5c606a558924fbc69ac4a41f3b022f650d1cbfb7c1",
+          "lines": 47
+        },
+        "docs/source-listings/15-server--materialize_password_state.py.md": {
+          "bytes": 28397,
+          "sha256": "d08796f8e6094bb880e187059d257558b8c0ed9ae6423a0fba36c250d31e790e",
+          "lines": 561
+        },
+        "docs/source-listings/16-server--config.example.json.md": {
+          "bytes": 2598,
+          "sha256": "2cd6e486a78fd9e367a69e5961bfd15a87945cc1b4ee6f4fe0f91f8c9d3fbdc5",
+          "lines": 40
+        },
+        "docs/source-listings/17-server--expected-agents.example.json.md": {
+          "bytes": 2009,
+          "sha256": "3fb8a9bed664369d1379e1903eec18a0ae77cc4d47d9126feb929fb670a200bd",
+          "lines": 25
+        },
+        "docs/source-listings/18-server--indexer-auth.example.json.md": {
+          "bytes": 1997,
+          "sha256": "a4a19be66bae504d71d7885fe8199a8174c3d0818142c76189220fb1b230d761",
+          "lines": 26
+        },
+        "docs/source-listings/19-server--current-index-mapping.json.md": {
+          "bytes": 4806,
+          "sha256": "db1e4373c43a5cf8cf364de3df03808b7bf4dd558d8e3d32fb2efdf273862cf9",
+          "lines": 181
+        },
+        "docs/source-listings/20-server--wazuh-password-audit-state.service.md": {
+          "bytes": 2355,
+          "sha256": "d40b36340e38aa68d531d4881430ce77421dcb32e6febb64b2454d67bb56cb50",
+          "lines": 42
+        },
+        "docs/source-listings/21-server--wazuh-password-audit-state.timer.md": {
+          "bytes": 2039,
+          "sha256": "977ad3b8b766f52cfa0316d2100e36f2177fc69a022f767ba68accb92856464a",
+          "lines": 34
+        },
+        "docs/source-listings/22-dashboard--builder.py.md": {
+          "bytes": 19887,
+          "sha256": "a814b12244c2de029b8d06a0d8c551dcf66fe922b82c1d9040f465e2c876265a",
+          "lines": 235
+        },
+        "docs/source-listings/23-dashboard--KPI.vega.json.md": {
+          "bytes": 10430,
+          "sha256": "9f58b51f3a5dfc6b85c189d07c2bbca662568aecd7419beefb41a8010924cb95",
+          "lines": 389
+        },
+        "docs/source-listings/24-dashboard--HOSTS.vega.json.md": {
+          "bytes": 20029,
+          "sha256": "e7e80ac46f904887acab857b7dbf31931875b52a36c2f5cf6cb4d5fb56546300",
+          "lines": 856
+        },
+        "docs/source-listings/25-dashboard--USERS.vega.json.md": {
+          "bytes": 24108,
+          "sha256": "efaccba41a4c6ba4d4c97da5e6b09a79927d69b0af44b8730f60089c308c4738",
+          "lines": 1027
+        },
+        "docs/source-listings/26-dashboard--Wazuh-Password-Audit-v2.ndjson.md": {
+          "bytes": 45818,
+          "sha256": "29ca6a915b909aebddd2f14cbbe3395ffe4b30f53b6d67f66755124059b03535",
+          "lines": 26
+        },
+        "docs/source-listings/27-dashboard--manifest.json.md": {
+          "bytes": 2213,
+          "sha256": "2c3f0d657a8293aec365d818539306a8ec9099578f03a19c98b7ae5600143493",
+          "lines": 32
+        },
+        "docs/source-listings/28-verify-package.ps1.md": {
+          "bytes": 6886,
+          "sha256": "35c734e931c6466782dc99c9b4041eb02720df3ccd63506fdd941308f642784d",
+          "lines": 90
+        },
+        "docs/source-listings/29-server--test_materialize_password_state.py.md": {
+          "bytes": 12952,
+          "sha256": "9874e9c8b82645f68caf76c8e33cd15ad9c69839873ff1b2e7b85bc8d7ec9f40",
+          "lines": 259
+        },
+        "docs/source-listings/30-dashboard--validate.cjs.md": {
+          "bytes": 8687,
+          "sha256": "f1e366cbc063a3af24707056fb30d1900c000f059e017e413dde90a1224bf863",
+          "lines": 78
+        },
+        "docs/source-listings/31-server--config.lab.json.md": {
+          "bytes": 2594,
+          "sha256": "6d544a562a6df6dd67387828ec9fe141be19b3c717d93a8449c816fa587ff250",
+          "lines": 40
+        },
+        "docs/source-listings/32-server--expected-agents.lab.json.md": {
+          "bytes": 2190,
+          "sha256": "13fa878e909703256183ce83bfe6c9466f73a1a1b8f92b7fbe3bacb64a40d343",
+          "lines": 48
+        }
+      }
+    },
+    "siem-lab": {
+      "url": "https://github.com/Amtonsi/siem-lab",
+      "commit": "3bb85bca3e8de214cf04c616e747d3165b8a30e2",
+      "files": {
+        ".gitattributes": {
+          "bytes": 66,
+          "sha256": "1a1dbe176bc233b499d35a57db7513f2941c99ab9759f177830c9149be99005b",
+          "lines": 2
+        },
+        ".gitignore": {
+          "bytes": 14,
+          "sha256": "c23dc52c54b9ec20687a0677ac2fc04f50387253d914dceebf0cafa4919150a1",
+          "lines": 2
+        },
+        "README.md": {
+          "bytes": 4017,
+          "sha256": "779a62e42d7dbd745afcc75bc33c076beea7c54c1148e3953ce0d8effdd7f62d",
+          "lines": 47
+        },
+        "article.md": {
+          "bytes": 116657,
+          "sha256": "a5970dbe545456b5219dc701f177a7ad932192e257688cba7fcb0da7e1bae680",
+          "lines": 2851
+        },
+        "assets/cover.png": {
+          "bytes": 870892,
+          "sha256": "5e8a4f2a142ed9653dd0a006059586a7a6792897cf732a7edc4ec0fd59e5bf90"
+        },
+        "assets/images/01-0019.jpeg": {
+          "bytes": 252133,
+          "sha256": "ab241609226402e129383b026afbd0a2c786d437ca1762827ce8ee9568ca740e"
+        },
+        "assets/images/02-0029.jpeg": {
+          "bytes": 81380,
+          "sha256": "7a18ffd1d50f97ed0762739248a7605cb7ba041ff7b5b691ae813d995480990b"
+        },
+        "assets/images/03-0042.jpeg": {
+          "bytes": 69187,
+          "sha256": "b12d41a297ef329383467e8190bc110607a048ef781f322a42b28c5640d519c0"
+        },
+        "assets/images/04-0058.jpeg": {
+          "bytes": 114532,
+          "sha256": "b9fb2da2e045ca6ae70bba0d4a44243aedffd6576fcd093a50f199c6413ed3e7"
+        },
+        "assets/images/05-0062.jpeg": {
+          "bytes": 57049,
+          "sha256": "65df223961879b622c7bb1bb15616f72435a94265ebbce6548a6ab6db2f3d002"
+        },
+        "assets/images/06-0168.jpeg": {
+          "bytes": 342964,
+          "sha256": "b020c9385c95e50d1d0091728be458934b143204a009ce116e9d16b6032272f5"
+        },
+        "assets/images/07-0247.jpeg": {
+          "bytes": 223555,
+          "sha256": "c0e773b25700179a23a0b612350fbee308b482aafdf719d50b83d58ad4ed5275"
+        },
+        "assets/images/08-0263.jpeg": {
+          "bytes": 231814,
+          "sha256": "f55c34192678cc0cb02f3452844bc402d10810d63cd46dc5cec52dfd04f89e1e"
+        },
+        "assets/images/09-0270.jpeg": {
+          "bytes": 116391,
+          "sha256": "78587cedd05fce27946fb253ebb1e589aa50f56261c4d7f170012b3a2a3c62dd"
+        },
+        "assets/images/10-0275.jpeg": {
+          "bytes": 250867,
+          "sha256": "9c1f017230790f1eb407b7531dee67834b9c33cdefa936f2877476f617fb6e72"
+        },
+        "assets/images/11-0278.jpeg": {
+          "bytes": 307639,
+          "sha256": "73c67923a13f7b71dbdff46d40eb8e3abf9d25991aee882a9ed1ea5502729496"
+        },
+        "assets/images/12-0318.jpeg": {
+          "bytes": 395018,
+          "sha256": "af4344995a1e8220af7eb0ef1a2a7737f2be122e678dfb929e5c2ee75d8ac87f"
+        },
+        "assets/images/13-0337.jpeg": {
+          "bytes": 234946,
+          "sha256": "904ee57f5e1c0766e8c1b2ff02d72070593cb28b2b006302de6588f99b05b294"
+        },
+        "dashboards/KSC_THEORY_RU.md": {
+          "bytes": 9780,
+          "sha256": "962e8e0439937737ef1616c7dc193b8d23e724951bee2e89a5d564b6e2fe3feb",
+          "lines": 113
+        },
+        "dashboards/README.md": {
+          "bytes": 12136,
+          "sha256": "cf2b9c2f26652f91f5aabf797918aef05f4e307f82889b3274a527a3986f5eec",
+          "lines": 79
+        },
+        "dashboards/SIEM-Lab-Topology.png": {
+          "bytes": 190411,
+          "sha256": "07df86eccc03c8b319b7b8cf5686b26c5f66cc8a288effe687434faa1693a1ca"
+        },
+        "dashboards/SIEM-Unified-Dashboard.ndjson": {
+          "bytes": 69641,
+          "sha256": "52afd3308f33ed4dbd18e504879c2aa62bf12768c353664d9db940b450c9467e",
+          "lines": 29,
+          "objects": {
+            "visualization": 25,
+            "search": 3,
+            "dashboard": 1
+          }
+        },
+        "documents/article.docx": {
+          "bytes": 2950112,
+          "sha256": "91db86401aaa5e98ac50457cd009783d290b535e8cd405c94ea35519a38ad00e",
+          "paragraphs": 2366
+        },
+        "listings/01-wazuh-legacy-cp1251.js": {
+          "bytes": 13760,
+          "sha256": "770440a99f6706bdf103a45450fcedb566093b91a614605daf9bf983eff29875",
+          "lines": 340
+        },
+        "listings/02-password-audit-template.http": {
+          "bytes": 3428,
+          "sha256": "ce10d045b5f1b6783297564542ceba512ecb0b6c735bd7f7871c9aa8df59fab1",
+          "lines": 127
+        },
+        "listings/03-password-audit-mapping.http": {
+          "bytes": 3099,
+          "sha256": "213668d7136125849b78ea5029d4378590c118678bccc91d71ca15cf9b5b3a1c",
+          "lines": 121
+        },
+        "listings/04-password-table.vega.json": {
+          "bytes": 18176,
+          "sha256": "a5a6a09de405fbe02cbd375298a01400f277c82edf6f9ba572ac19eefb0e8385",
+          "lines": 678
+        },
+        "listings/collect-password-audit.vbs": {
+          "bytes": 8147,
+          "sha256": "6ca0049088445e6de8ad06ea666a16e6cc8b70cd8fe6a8578deeadf824f407ff",
+          "lines": 198
+        },
+        "listings/create-task.cmd": {
+          "bytes": 988,
+          "sha256": "b94faaa159bdb62cc8c830d3bc24118191e9e835868e0cd7e55778affc7a0489",
+          "lines": 21
+        },
+        "verification/code-preservation.json": {
+          "bytes": 2295,
+          "sha256": "99388d332d60420b6b123f58faeb2158f57e302d1bfa02d3a3ea6a3e1d3403b7",
+          "lines": 83
+        }
+      }
+    },
+    "cisco-asav-lab": {
+      "url": "https://github.com/Amtonsi/cisco-asav-lab",
+      "commit": "b8e7aff019499ad5526bb06f883f22861756e18b",
+      "files": {
+        ".gitattributes": {
+          "bytes": 9,
+          "sha256": "8b9c3028d6467ff3be7c793141927841d70f47f52d0590677438f488ca154992",
+          "lines": 1
+        },
+        "README.md": {
+          "bytes": 1852,
+          "sha256": "7e6cd0693073586d796ccd3d0212c4a957e3fcc1838081a453f57fc4dcae2993",
+          "lines": 29
+        },
+        "article.md": {
+          "bytes": 103160,
+          "sha256": "404fcb0ad7720af781604af61b40db7f20e24aa4966f249b2805d53a0e38440d",
+          "lines": 2371
+        },
+        "assets/cover.png": {
+          "bytes": 1759430,
+          "sha256": "fe2684bdec0ef85182ca3855d62895616903909b63b58e80d00b99315cfe7dad"
+        },
+        "assets/images/figure-01.jpeg": {
+          "bytes": 120993,
+          "sha256": "fb091e8ac3a10c0ec48cdc7c3caed8cbffc4b48b41b0b07dbba59a9d9dbd161e"
+        },
+        "assets/images/figure-02.jpeg": {
+          "bytes": 140595,
+          "sha256": "41ac4ebace32632b1b438d92baadfb46d0c994e907ceb4f8700c31918eea5039"
+        },
+        "assets/images/figure-03.jpeg": {
+          "bytes": 152786,
+          "sha256": "585775392d829923d49cad4eeb6fdcfa70d364d8d95fe85b8992a6f28e459b4c"
+        },
+        "assets/images/figure-04.jpeg": {
+          "bytes": 191179,
+          "sha256": "9c46ca6b4f07afe07e5996183f2f80e33a3942983cfde19776e8a1fd384d2857"
+        },
+        "assets/images/figure-05.jpeg": {
+          "bytes": 166341,
+          "sha256": "733c4018702fb3e3b05f3bb67dff42803f6e30f70655631419c23e52ead0471b"
+        },
+        "assets/images/figure-06.jpeg": {
+          "bytes": 78067,
+          "sha256": "5b302474e848bcbe6f66036e0f50cd6b973b7c523df2ce39f037b4da10d9eb1d"
+        },
+        "assets/images/figure-07.jpeg": {
+          "bytes": 20099,
+          "sha256": "b18d2cf0febf671de954e88d5f0db8f557d1a90f576a3ab7e114e84ad331ca75"
+        },
+        "assets/images/figure-08.jpeg": {
+          "bytes": 26351,
+          "sha256": "6b91474d04f2f75a72a8105f5c36becfbbdc149a1a62dd0f30eb96d1f894de76"
+        },
+        "assets/images/figure-09.jpeg": {
+          "bytes": 79087,
+          "sha256": "ed2e1ded2ba26eb119857b337b3372a02e48d5919b447365c552db4878692deb"
+        },
+        "assets/images/figure-10.jpeg": {
+          "bytes": 59024,
+          "sha256": "a51c7ffa2843c4ba8fe7dcaf603238703fcb4d1df8cdb69d0139142278dbf78c"
+        },
+        "assets/images/figure-11.jpeg": {
+          "bytes": 56425,
+          "sha256": "bde9f848009c2009d2cdccaeb0124b7515b884eda5a233e668d498c2b027797d"
+        },
+        "assets/images/figure-12.jpeg": {
+          "bytes": 116812,
+          "sha256": "3c70dcff5af98ea5264510b42e2ee37847d74087486945b804e2efa66e1bb397"
+        },
+        "assets/images/figure-13.jpeg": {
+          "bytes": 85223,
+          "sha256": "1c2a28d249f11264732ed221b244dcee1489d19d32c101c29ecd02f99fc7a32b"
+        },
+        "assets/images/figure-14.jpeg": {
+          "bytes": 63766,
+          "sha256": "c6eb0c41113c5885116d30e7d64a25fcd76cf520bf80ee1be934312eadbf6035"
+        },
+        "assets/images/figure-15.jpeg": {
+          "bytes": 78457,
+          "sha256": "56f52413ec0b91a8d6949b00e18bb57b31e7350a45fd6069dd3a41686df7105b"
+        },
+        "assets/images/figure-16.jpeg": {
+          "bytes": 34679,
+          "sha256": "964672aba7c62e616d26bfc8db085f9ec5f7787f2b27aed446c22ee7550fd614"
+        },
+        "assets/images/figure-17.jpeg": {
+          "bytes": 70485,
+          "sha256": "28426c114259b81023d906833cc961f893cdd783cd55ab858b12031919326bf5"
+        },
+        "assets/images/figure-18.jpeg": {
+          "bytes": 76542,
+          "sha256": "9233f1f6299caf7b063ba22b5b41572e0949342752fce83c0968c4a0cda541cb"
+        },
+        "assets/images/figure-19.jpeg": {
+          "bytes": 31329,
+          "sha256": "88149682b1feb98fbbb7296f6e11a2e23118007d7bf62ac2d8a09654af7b8575"
+        },
+        "assets/images/figure-20.jpeg": {
+          "bytes": 36738,
+          "sha256": "175e70c263d679a9c56dc73c5d76c82134b8e8018af9853dbe30110a8f7b3892"
+        },
+        "assets/images/figure-21.jpeg": {
+          "bytes": 240450,
+          "sha256": "12dc247f371aae3e10139179b275d3b53cda2d7f905dc37c764f000d0f48b53f"
+        },
+        "assets/images/figure-22.jpeg": {
+          "bytes": 65140,
+          "sha256": "390a9afd6f4d41928d380d480462a315ae8c865b51382c1654d335819b6c3b3e"
+        },
+        "assets/images/figure-23.jpeg": {
+          "bytes": 23559,
+          "sha256": "e37dc0557862b402333977f730722a26d3045e272bd63f5df673bea4d98a15bc"
+        },
+        "assets/images/figure-24.jpeg": {
+          "bytes": 34151,
+          "sha256": "a4af1b37de29ef5d0680c4ea3ba7d0e120cf4f2433a49b8b17afca0e07c96b2a"
+        },
+        "assets/images/figure-25.jpeg": {
+          "bytes": 28318,
+          "sha256": "014839d16ce933f5f8138c022a23d58261c7e48a73e8774d6b2e5682fce29a70"
+        },
+        "assets/images/figure-26.jpeg": {
+          "bytes": 108824,
+          "sha256": "8045911e68f52d01219680ae9aaddf5dc3e04e67f53ce046d2c1ce5dc203ea21"
+        },
+        "assets/images/figure-27.jpeg": {
+          "bytes": 81681,
+          "sha256": "f5f73c7a6f384afebdd5aaf0c801450e88c324aeaf55a0ac2852e8f0c850f474"
+        },
+        "assets/images/figure-28.jpeg": {
+          "bytes": 111899,
+          "sha256": "088a9555e803036946456b4a156214dd9788b3e501688c0d0339c6bfc72ebdd6"
+        },
+        "assets/images/figure-29.jpeg": {
+          "bytes": 52202,
+          "sha256": "7b2e9b95f8a0ad0dc55b56b5afed655b4e7f07c354616d7a300392826f4ed8d1"
+        },
+        "assets/images/figure-30.jpeg": {
+          "bytes": 71680,
+          "sha256": "2122d7c789513799db04ee62416e8300d077206b746c20fe2ccd8872dd6d18ad"
+        },
+        "assets/images/figure-31.jpeg": {
+          "bytes": 167066,
+          "sha256": "dd3d8087b5bfaa9f37811f613483c7f061a952527b24c3a306b2b0361748449a"
+        },
+        "assets/images/figure-32.jpeg": {
+          "bytes": 45821,
+          "sha256": "2e58b7c9f0be64daa4347e1d1daa0353265e2a8b3f2401ff7f3b3f08dbd02a3e"
+        },
+        "assets/images/figure-33.jpeg": {
+          "bytes": 112126,
+          "sha256": "54ae55cc72d631b3363481db3b4802341bde815102873c9403a0d011a8582a92"
+        },
+        "assets/images/figure-34.jpeg": {
+          "bytes": 231468,
+          "sha256": "ce2155f9bc09c7964d2e797c724d34722c6d92fbc2da26c7c81bafd6c5b8cc95"
+        },
+        "assets/images/figure-35.jpeg": {
+          "bytes": 199271,
+          "sha256": "e7db3f43782131b330ea7ab8da52c770585c799073127a5e2dac942c5a1fd330"
+        },
+        "assets/images/figure-36.jpeg": {
+          "bytes": 272138,
+          "sha256": "05c913841ae414e03986bad55a0b9948b5edac7ad35c8f9176a672afdd26aee6"
+        },
+        "assets/images/figure-37.jpeg": {
+          "bytes": 120317,
+          "sha256": "d1b5db2aafe28ee43e451aedae1a5856c0625487f14408eb69b2c81562d0529d"
+        },
+        "assets/images/figure-38.jpeg": {
+          "bytes": 39125,
+          "sha256": "41e29e0a120692f54ade1f7cd2cb7a3ca4e48060f824b0eb75cc15ebfc7f888d"
+        },
+        "assets/images/figure-39.jpeg": {
+          "bytes": 94056,
+          "sha256": "9029069a5e8f48e990093ad2e6bb44df83bb667b46616754a10e42d06f7e8447"
+        },
+        "assets/images/figure-40.jpeg": {
+          "bytes": 330128,
+          "sha256": "b797702eab91cae720073c7971d6e04e86891fab274d1e85362eedf652c5b4c6"
+        },
+        "assets/images/figure-41.jpeg": {
+          "bytes": 172345,
+          "sha256": "663b13b5184f8316a9785fbf317be01f4c49bef93a38aeef40dae72896211ff7"
+        },
+        "assets/images/figure-42.jpeg": {
+          "bytes": 85700,
+          "sha256": "49506d653b103c0e1b3313031b806698557db579af6731243124f3d17dbab922"
+        },
+        "assets/images/figure-43.jpeg": {
+          "bytes": 321679,
+          "sha256": "07c1456b8560f19b2bb377bc9d1c1ded0cc95e28b1e1f1c13132ccb93a1cfbde"
+        },
+        "assets/images/figure-44.jpeg": {
+          "bytes": 210912,
+          "sha256": "0422b97218fd1832d7ef5df9f96ee2bd916ebde7de0858ce4b7b244300f01bba"
+        },
+        "assets/images/figure-45.jpeg": {
+          "bytes": 204055,
+          "sha256": "4b7270c5dc768cbe36e40519294bf8ad96c4c33fe0151b59b7cd5f37a24e5be0"
+        },
+        "assets/images/figure-46.jpeg": {
+          "bytes": 321101,
+          "sha256": "1d6ec03fac756ad4c7ed866744e6b912348050562b448b1864d87ba2537cdc6a"
+        },
+        "documents/article.docx": {
+          "bytes": 5984971,
+          "sha256": "4922681e35b6828700954db55ad657136a43152ed853aca0b802fed81e1689b5",
+          "paragraphs": 1628
+        }
+      }
+    }
+  },
+  "reused": {
+    "tests/samples/PasswordPolicy_Example_Report.html": "windows-local-password-policy/examples/PasswordPolicy_Example_Report.html",
+    "agents/windows/usb/agent-localfile.xml": "wazuh-usb-monitoring-lab/code/agent-localfile.xml",
+    "agents/windows/usb/usb-storage.ps1": "wazuh-usb-monitoring-lab/code/usb-storage.ps1",
+    "agents/windows/usb/usb-storage.vbs": "wazuh-usb-monitoring-lab/code/usb-storage.vbs",
+    "agents/windows/usb/usb-task-win7.xml": "wazuh-usb-monitoring-lab/code/usb-task-win7.xml",
+    "rules/usb_storage_rules.xml": "wazuh-usb-monitoring-lab/code/usb_storage_rules.xml",
+    "agents/windows/password/PasswordAudit.Native.cs": "wazuh-password-audit-lab/code/PasswordAudit.Native.cs",
+    "agents/windows/password/collect-password-audit-xp.vbs": "wazuh-password-audit-lab/code/collect-password-audit-xp.vbs",
+    "agents/windows/password/collect-password-audit.ps1": "wazuh-password-audit-lab/code/collect-password-audit.ps1",
+    "agents/windows/password/install-task-xp.cmd": "wazuh-password-audit-lab/code/install-task-xp.cmd",
+    "agents/windows/password/install-task.ps1": "wazuh-password-audit-lab/code/install-task.ps1",
+    "agents/windows/password/wazuh-localfile.xml": "wazuh-password-audit-lab/code/wazuh-localfile.xml"
+  }
+}

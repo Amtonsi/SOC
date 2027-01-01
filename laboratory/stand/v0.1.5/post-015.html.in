@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SOC 0.1.5 · Проверка доступа</title>
+<style>
+:root{color-scheme:light dark;--base:#f2f5f6;--paper:#fff;--line:#d7e1e5;--text:#122939;--sub:#496274;--hot:#08756f;--green:#066644;--warn:#98530d;--soft:#e8f5f3;--amber:#fcf0df;--pale:#edf2f5}
+*{box-sizing:border-box}html{font:16px/1.55 "Segoe UI",system-ui,Arial,sans-serif;color:var(--text);background:var(--base)}body{margin:0}
+main,.bar{width:min(1220px,93vw);margin:auto}header{background:#102838;color:#fff}.bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:17px 0}.bar strong{font-size:1.55rem;letter-spacing:.07em}.bar svg{width:35px;height:35px}.bar span{color:#c6d8e1;padding-left:16px;border-left:1px solid #557482}.bar a{color:#9aece3;margin-left:auto}a{color:var(--hot);text-underline-offset:4px;overflow-wrap:anywhere}a:focus-visible{outline-offset:4px;outline:3px solid #40a0c8}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(1.95rem,3.45vw,3.2rem);letter-spacing:-.032em;line-height:1.09;margin:5px 0 12px}h2{font-size:1.35rem;line-height:1.25;margin:0 0 10px}h3{font-size:1.1rem}p{color:var(--sub);max-width:86ch}main{padding:30px 0 52px}.over{letter-spacing:.1em;font-weight:650;text-transform:uppercase;font-size:.76rem;color:var(--hot)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.box{min-width:0;padding:clamp(16px,2vw,27px);border:1px solid var(--line);border-radius:13px;background:var(--paper)}section{margin-top:22px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:15px 0}.stats div{background:var(--pale);padding:12px 14px;border-radius:8px;min-width:0}.stats div:first-child{background:var(--soft);color:var(--green)}.stats div:nth-child(3){background:var(--amber);color:var(--warn)}.stats b{display:block;line-height:1.1;font-size:2rem}.stats span,.tag{font-weight:650;font-size:.76rem;letter-spacing:.03em}.tag{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:20px;line-height:1.5;white-space:nowrap;color:var(--sub);background:var(--pale)}.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}.PASS{color:var(--green);background:var(--soft)}.BLOCKED,.FAIL{color:var(--warn);background:var(--amber)}.line{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.links{display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:13px;font-weight:600;font-size:.92rem}.row{display:grid;grid-template-columns:130px minmax(0,1fr) minmax(0,1.8fr);gap:18px;padding:14px 0;align-items:start;border-top:1px solid var(--line);font-size:.95rem}.row p,code{overflow-wrap:anywhere}.row b,.row small,.row .tag{justify-self:start}.row small{display:block;margin-top:3px;color:var(--sub)}figure{margin:18px 0 0}img{display:block;width:100%;border:1px solid var(--line);border-radius:8px}figcaption,footer{font-size:.88rem;color:var(--sub);margin-top:10px}code{font: .88rem/1.45 Consolas,monospace}footer{padding:14px 0}details{margin-top:16px}summary{font-weight:650;color:var(--hot);cursor:pointer;padding:9px 0}summary+div{margin-top:8px}
+@media(prefers-color-scheme:dark){:root{--base:#0b1923;--paper:#112635;--text:#e5eff4;--sub:#b2c6d2;--line:#304b5c;--hot:#72dcd2;--green:#80e3bf;--warn:#ffce8f;--soft:#173c39;--amber:#463724;--pale:#213646}}
+@media(max-width:970px){.grid{grid-template-columns:1fr}.row{grid-template-columns:minmax(98px,130px) minmax(0,1fr)}.row p{grid-column:2}}@media(max-width:570px){.row{display:flex;align-items:flex-start;flex-direction:column;gap:6px}.bar a{margin-left:0}.bar{gap:12px}.bar span{font-size:.91rem}.stats{grid-template-columns:repeat(2,1fr)}.stats div{padding:10px 12px}main{padding-top:21px}.box{border-radius:10px}summary{overflow-wrap:anywhere}}
+@media print{html{font-size:10pt;background:white;color:#101c24}main,.bar{width:100%}header,.bar,.bar a,.bar span,header span{background:white;color:#101c24}.row,figure,.box{break-inside:avoid}.grid{display:block}.box{margin-top:12px}figure img{max-width:380px}a{color:#194a55}}
+</style>
+</head>
+<body>
+<header><div class="bar"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 44 10v14Q44 39 24 46 4 39 4 24V10Z" fill="#39d1bf"/><path d="M24 2 44 10v14Q44 39 24 46Z" fill="#118d87"/><path d="M32 15H21a5 5 0 0 0 0 10h6a5 5 0 0 1 0 10H16" stroke="white" stroke-width="4" fill="none" stroke-linecap="round"/></svg><strong>SOC</strong><span>0.1.5 · Проверка доступа</span><a href="../releases/0.1.5/SOC.html">Руководство по эксплуатации</a></div></header>
+<main>
+<div class="over">@@date · Лаборатория VMware</div>
+<h1>Доступ к платформе SOC</h1>
+<p>Сервер 10.77.40.49 работает на CentOS Stream 10. Docker Compose управляет 11 службами, включая Zabbix Server, Web и Agent 2 версии 7.0.33, PostgreSQL 16.16 и компоненты Wazuh 4.14.12.</p>
+<section class="grid">
+<article class="box"><h2>Результаты 269 проверок</h2><p>@@method</p><div class="stats">@@stats</div>
+<p>При выпуске зафиксированы 252 успешные проверки, 13 блокировок, 4 непроверенных сценария и 0 ошибок. Исходный протокол сохранён без изменений.</p>
+<div class="links"><a href="../releases/0.1.5/acceptance.json">Исходный протокол</a><a href="supplement.json">Повторная проверка</a></div><p style="margin-top:17px">@@service</p><div class="links"><a href="server/docker-state.log">Проверка контейнеров и потока Zabbix</a></div></article>
+<article class="box"><div class="line"><h2>Windows 11 · Chrome</h2><span class="tag @@status">@@status</span></div><p>@@windows</p>
+<div class="links"><a href="../releases/0.1.5/proof/host-browser.json">Исходный HTTP 499</a>@@winlinks</div>
+</article></section>
+<section class="grid">
+<article class="box"><div class="line"><h2>CentOS · SOC Console</h2><span class="tag PASS">PASS</span></div>
+<p>Firefox 153.9.0 на отдельной ВМ 10.77.40.33. В графическом сеансе с временным профилем проверены TLS, вход, разделы SOC и переход в обе штатные системы. После выхода доступ к обеим панелям закрыт.</p>
+<figure><a href="console/login.png"><img alt="Форма входа в SOC на CentOS" src="console/login.png" width="1280" height="715" style="height:auto"></a><figcaption>Форма входа в Firefox на рабочем месте после загрузки страницы.</figcaption></figure>
+<div class="links"><a href="console/auth-postboot.log">Проверка после перезагрузки</a><a href="console/checks.json">История прогонов</a></div></article>
+<article class="box"><h2>Порядок работы</h2>
+<p>Откройте <a href="https://10.77.40.49/">портал SOC</a> в проверенном браузере. Для отдельной ВМ используйте <code>console.cmd</code>. Реквизиты доступны в <code>access.cmd</code> из закрытого каталога владельца. Войдите как <code>operator-soc</code>.</p>
+<p style="margin-top:13px">Откройте «Zabbix», затем Zabbix Web и Wazuh Dashboard. Ссылка на Wazuh сохраняет выбранный раздел. Для мониторинга откроется SOC 11 с восемью панелями.</p>
+<figure><a href="../releases/0.1.5/proof/actual-zabbix.png"><img src="../releases/0.1.5/proof/actual-zabbix.png" alt="Мониторинг оборудования в SOC" loading="lazy"></a><figcaption>Данные Zabbix в ходе серверной приёмки. Текущее состояние источников меняется при приостановке ВМ.</figcaption></figure>
+<div class="links"><a href="../releases/0.1.5/proof/docker-zabbix.log">Версии контейнеров</a><a href="../releases/0.1.5/proof/docker-host.log">Сервер CentOS</a></div></article></section>
+<section class="box"><h2>Оставшиеся условия приёмки</h2><p>Показаны только заблокированные и непроверенные сценарии. Данные имитационных испытаний не подтверждают подключения оборудования.</p>
+<details open><summary>Заблокированные проверки · @@blocked</summary><div>@@brows</div></details>
+<details open><summary>Без испытаний · 4</summary><div>@@nrows</div></details></section>
+<footer>SHA-256 архива SOC-0.1.5.tar.gz<br><code>@@hash</code><div class="links"><a href="SHA256SUMS">Контрольные суммы дополнения</a><a href="../releases/0.1.5/SHA256SUMS">Контрольные суммы выпуска</a></div></footer>
+</main></body></html>

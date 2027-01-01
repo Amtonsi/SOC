@@ -1,0 +1,17 @@
+{
+  "scope": "Выписка из протокола, исходный файл хранится на стенде.",
+  "version": "0.1.6",
+  "archive_sha256": "a20f87150eb1e35ad59a0c8ef2109aba526dbfbed1064f1b23f2acaa85e1dce3",
+  "original_sha256": "fe1c3f4929c838c7e44892cd917876f16bace3db7255aef6e104f0541ceceeb3",
+  "original_format": "json",
+  "checks": [
+    {
+      "id": "FIX-004",
+      "at": "2026-12-30T11:51:37+00:00",
+      "name": "Поля Windows в API инвентаризации",
+      "status": "PASS",
+      "expected": "Повторить запрос при ограниченном наборе полей Syscollector Windows. Сверить с испытаниями на XP, Windows 7 и 10.",
+      "actual": "Автотест принимает только hostname, os.name и scan.time. Проверка платформы берётся из /agents. Исходный отказ API зафиксирован отдельно. Результаты на реальных ВМ приведены в разделе АРМ."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "scope": "Выписка из протокола, исходный файл хранится на стенде.",
+  "version": "0.1.6",
+  "archive_sha256": "a20f87150eb1e35ad59a0c8ef2109aba526dbfbed1064f1b23f2acaa85e1dce3",
+  "original_sha256": "c42b01bc3195a81ba79f814c905b7c1fb8dfef417a29c2e8d2145fbd592bd616",
+  "original_format": "log",
+  "checks": [
+    {
+      "id": "NB-LINUX",
+      "at": "2026-12-30T14:18:32+00:00",
+      "name": "Имена Linux и отбор станций Windows",
+      "status": "PASS",
+      "expected": "Сверить данные двух Linux-станций и убедиться, что сервер не выдаёт псевдоним агента за имя NetBIOS.",
+      "actual": "В обеих карточках CentOS поле пустое. Ни одна из станций не попала в очередь получения имени Windows."
+    }
+  ]
+}

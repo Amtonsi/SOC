@@ -1,0 +1,124 @@
+import sys,os,hashlib,pathlib,subprocess,io,shutil,os
+from pathlib import Path
+lab=Path(__file__).parent
+sys.path.insert(0,str(lab/'qtools'))
+import paramiko,pycdlib
+from dissect.hypervisor.disk.qcow2 import QCow2
+img=lab/'CentOS-Stream-GenericCloud-10-20261215.0.x86_64.qcow2'
+box=Path('F:\\SOC-QA-016\\endpoint')
+assert not any(box.iterdir()) and box.resolve()==box and box.name=='endpoint'
+assert shutil.disk_usage(box).free>16*2**30
+os.chdir(box)
+vdm=r'C:\Program Files\VMware\VMware Workstation\vmware-vdiskmanager.exe'
+if not Path('soc.vmdk').exists():
+    import json,re
+    orig=Path(r'F:\SOC-QA-016\base')
+    meta=json.loads((lab/'private/ops016/centos-cloud.json').read_bytes())
+    assert meta["verified"] and meta["cloud_sha256"]=="85f792e7758a40b5d14736c423e8f4a23a6f261ae718b2d7e512dfa87cd6eb77"
+    desc=orig/"raw.vmdk"
+    full=orig/"raw-flat.vmdk"
+    assert all(x.resolve()==x and x.is_file() for x in (desc,full))
+    assert meta['descriptor_sha256']==hashlib.sha256(desc.read_bytes()).hexdigest()
+    assert 'RW 20971520 FLAT "raw-flat.vmdk" 0' in desc.read_text("ascii")
+    assert full.stat().st_size==meta['total']==10*2**30
+    with full.open("rb") as fd:
+        assert hashlib.file_digest(fd,"sha256").hexdigest()==meta["expanded_sha256"]
+    print("Verified generic image and raw disk",flush=True)
+    for args in [['-r',str(desc),'-t','1','soc.vmdk'],['-x','24GB','soc.vmdk']]:
+        x=subprocess.run([vdm,*args],capture_output=True)
+        print(x.stdout[-260:],x.stderr[-260:])
+        x.check_returncode()
+
+priv=lab/'private'/'soc53'
+assert priv.is_dir() and priv.resolve()==priv and not any(priv.iterdir())
+kp=priv/'qa_rsa'
+if not kp.exists():
+    key=paramiko.RSAKey.generate(3072)
+    key.write_private_key_file(str(kp))
+else:key=paramiko.RSAKey.from_private_key_file(str(kp))
+files={
+'meta-data': 'instance-id: soc-qa-53\nlocal-hostname: soc53\n',
+'user-data':f'''#cloud-config
+ssh_pwauth: false
+disable_root: true
+users:
+  - name: qa
+    groups: [wheel]
+    lock_passwd: true
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh_authorized_keys:
+      - ssh-rsa {key.get_base64()} qa
+growpart:
+  mode: auto
+  devices: ['/']
+resize_rootfs: true
+runcmd:
+  - [ sh, -c, "cat /etc/ssh/ssh_host_ed25519_key.pub >/dev/ttyS0" ]
+  - [ sh, -c, "ip -br a >/dev/ttyS0" ]
+  - [ sh, -c, "df -h / >/dev/ttyS0" ]
+''',
+'network-config':'''version: 2
+ethernets:
+  isolated:
+    match:
+      macaddress: "00:50:56:30:42:63"
+    addresses: [10.77.40.53/24, 10.77.40.54/24, 10.77.40.55/24, 10.77.40.56/24, 10.77.40.57/24]
+    dhcp4: false
+    dhcp6: false
+'''}
+iso=pycdlib.PyCdlib()
+iso.new(vol_ident='cidata',interchange_level=3,joliet=3,rock_ridge='1.09')
+for n,s in files.items():
+    b=s.encode()
+    iso.add_fp(io.BytesIO(b),len(b),iso_path='/'+n.replace('-','_').upper()+';1',rr_name=n,joliet_path='/'+n)
+iso.write('seed.iso')
+iso.close()
+Path('soc.vmx').write_text(r'''.encoding = "UTF-8"
+config.version = "8"
+virtualHW.version = "21"
+displayName = "SOC QA endpoint 0.1.6"
+guestOS = "centos9-64"
+numvcpus = "2"
+cpuid.coresPerSocket = "2"
+memsize = "2560"
+firmware = "efi"
+nvram = "soc.nvram"
+pciBridge0.present = "TRUE"
+pciBridge4.present = "TRUE"
+pciBridge4.virtualDev = "pcieRootPort"
+pciBridge4.functions = "8"
+pciBridge5.present = "TRUE"
+pciBridge5.virtualDev = "pcieRootPort"
+pciBridge5.functions = "8"
+pciBridge6.present = "TRUE"
+pciBridge6.virtualDev = "pcieRootPort"
+pciBridge6.functions = "8"
+pciBridge7.present = "TRUE"
+pciBridge7.virtualDev = "pcieRootPort"
+pciBridge7.functions = "8"
+hpet0.present = "TRUE"
+vmci0.present = "TRUE"
+sata0.present = "TRUE"
+sata0:0.present = "TRUE"
+sata0:0.fileName = "soc.vmdk"
+sata0:1.present = "TRUE"
+sata0:1.deviceType = "cdrom-image"
+sata0:1.fileName = "seed.iso"
+ethernet0.present = "TRUE"
+ethernet0.connectionType = "hostonly"
+ethernet0.virtualDev = "vmxnet3"
+ethernet0.addressType = "static"
+ethernet0.address = "00:50:56:30:42:63"
+serial0.present = "TRUE"
+serial0.fileType = "file"
+serial0.fileName = "serial.txt"
+serial0.yieldOnMsrRead = "TRUE"
+serial0.tryNoRxLoss = "FALSE"
+tools.syncTime = "TRUE"
+uuid.action = "create"
+msg.autoAnswer = "TRUE"
+isolation.tools.copy.disable = "TRUE"
+isolation.tools.paste.disable = "TRUE"
+''',encoding='utf8')
+
+print('VM staged',box.name,'files',len(list(box.iterdir())),sum(f.stat().st_size for f in box.iterdir() if f.is_file()))

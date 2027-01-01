@@ -1,6 +1,6 @@
 {
   "current": "0.1.6",
-  "current_sha256": "945f5f8c38e6a202594c9094596bfda257d28dc872ed8e8c2c739fed3a01aa32",
+  "current_sha256": "a20f87150eb1e35ad59a0c8ef2109aba526dbfbed1064f1b23f2acaa85e1dce3",
   "archives": [
     {
       "revision": "0.1.0",
@@ -161,6 +161,15 @@
       "category": "development",
       "path": "development/0.1.6-l/SOC-0.1.6.tar.gz",
       "sha256": "e6c68d278cba06d18d5833623e1241fda5dd0fa0e5650fcd9a61a0a1d183c9f5",
+      "files": 235,
+      "bytes": 5110168
+    },
+    {
+      "revision": "0.1.6-m",
+      "version": "0.1.6",
+      "category": "development",
+      "path": "development/0.1.6-m/SOC-0.1.6.tar.gz",
+      "sha256": "945f5f8c38e6a202594c9094596bfda257d28dc872ed8e8c2c739fed3a01aa32",
       "files": 235,
       "bytes": 5110168
     }

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pins import BASE, require
 
-IMAGE = "soc/platform:0.1.6-8051b321e46a036b"
+IMAGE = "soc/platform:0.1.6-767e436822380bf4"
 PROBE = """
 import datetime as dt
 import sys
