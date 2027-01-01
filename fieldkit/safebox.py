@@ -50,7 +50,7 @@ def inspect_snapshot(data, expected):
             with arc.extractfile(m) as fp:
                 info = json.load(fp)
         if (
-            info["version"] not in ("0.1.5", "0.1.6")
+            info["version"] not in ("0.1.5", "0.1.6", "0.1.7")
             or info["format"] != 1
             or info["home"] != "/etc/soc"
             or info["data"] != "/var/lib/soc"
@@ -239,7 +239,7 @@ umask 077
 test "$(hostname)" = {shlex.quote(name)}
 test "$(id -u)" = 0
 case "$(cat /opt/soc/VERSION)" in
-    0.1.5|0.1.6) ;;
+    0.1.5|0.1.6|0.1.7) ;;
     *) exit 2 ;;
 esac
 test "$(getenforce)" = Enforcing
@@ -326,7 +326,7 @@ def main():
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="Encrypted 0.1.5 or 0.1.6 cold copy for a Windows QA operator"
+        description="Encrypted 0.1.5, 0.1.6 or 0.1.7 cold copy for a Windows QA operator"
     )
     actions = parser.add_subparsers(dest="action", required=True)
     for action in ("fetch", "check", "stage"):

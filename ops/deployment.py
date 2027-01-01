@@ -4,6 +4,7 @@ import socket
 import stat
 import time
 
+from . import advisor
 from .bundle import load as load_media
 from .checks import (
     changes,
@@ -23,6 +24,7 @@ from .common import (
     HOME,
     KEYS,
     ROOT,
+    SERVICES,
     VERSION,
     audit,
     build,
@@ -45,6 +47,7 @@ from .provision import (
     initial,
     keys,
     render,
+    render_compose,
     validate_secrets,
     xp_group,
 )
@@ -140,7 +143,14 @@ def image_for(args):
     return build(args.offline or bool(args.media))
 
 
-def install(args):
+def start_all(*options):
+    # Keep the security services independently startable if the optional image becomes unavailable.
+    dc("up", "-d", *options, *SERVICES)
+    if advisor.enabled():
+        advisor.reconcile(True)
+
+
+def install(args, *, initial_secrets=None, initial_agents=None):
     preflight()
     host_checks()
     prior = state()
@@ -159,10 +169,14 @@ def install(args):
                 c == check_site(obj(args.config), host=False),
                 "Используйте configure.sh для изменения параметров",
             )
+        if args.advisor_media or args.no_advisor:
+            args.apply = True
+            args.renew_tls = False
+            return configure(args)
         print("Установка уже выполнена. Пароли и данные сохраняются.")
         if not args.preview:
             firewall(c)
-            dc("up", "-d", "--no-recreate")
+            start_all("--no-recreate")
             health(c)
         return
     pending = HOME / "pending.json"
@@ -184,7 +198,7 @@ def install(args):
     check_site(c)
     check_syslog_ports(c, old)
     imports(c)
-    requested = supplied(args.secrets_file)
+    requested = supplied(args.secrets_file) if initial_secrets is None else dict(initial_secrets)
     validate_secrets(requested)
     if args.assets:
         assets = obj(args.assets)
@@ -209,22 +223,24 @@ def install(args):
             "Для маршрутов Syslog укажите начальный реестр --assets",
         )
     preview(c)
+    active, media = advisor.plan(args, c, advisor.enabled(), fresh=not old)
     if args.preview:
         return
     values = credentials(requested)
     del requested
     confirm(args, "Развернуть SOC")
     image = image_for(args)
+    advisor.prepare(media)
     initial(c)
-    agent_media(args.media)
+    agent_media(args.media or initial_agents)
     save(pending, dump(c))
-    audit("install.start", image=image, resume=bool(old))
+    audit("install.start", image=image, resume=bool(old), advisor=active)
     if args.assets:
         check(
             not old or obj(args.assets) == obj(CFG / "assets.json"), "Активы изменены при повторе установки"
         )
         save(CFG / "assets.json", dump(obj(args.assets)), 0o644)
-    render(c, image)
+    render(c, image, advisor_enabled=active)
     keys(values, image)
     del values
     certificates(c)
@@ -237,9 +253,11 @@ def install(args):
     xp_group(c)
     started = time.time()
     dc("up", "-d", "soc", "worker", "receiver", "edge")
+    if active or (args.no_advisor and old):
+        advisor.reconcile(active)
     health(c, wait=360, fresh_after=started)
     complete(c, image, first=True)
-    audit("install.ok", image=image)
+    audit("install.ok", image=image, advisor=active)
     print("SOC доступна по HTTPS на", c["fqdn"], "порт", c["ports"]["https"])
     print("Передайте администраторам только публичную цепочку", CERT / "edge-ca.pem")
 
@@ -268,11 +286,15 @@ def configure(args, upgrade=False):
     check(prior.get("ready"), "Установка не завершена")
     old = prior["config"]
     live = obj(CFG / "site.json")
-    c = obj(args.config) if args.config else live if args.apply or upgrade else wizard(live)
+    explicit = bool(args.advisor_media or args.no_advisor)
+    c = obj(args.config) if args.config else live if args.apply or upgrade or explicit else wizard(live)
     check_site(c)
     check_syslog_ports(c, old)
     imports(c)
     preview(c)
+    previous = prior.get("advisor", False)
+    active, media = advisor.plan(args, c, previous)
+    toggle = active != previous or active != advisor.enabled()
     immutable = ["data", "admin", "zabbix_login"]
     check(
         all(old[k] == c[k] for k in immutable),
@@ -280,6 +302,8 @@ def configure(args, upgrade=False):
     )
     check(set(old["sites"]) <= set(c["sites"]), "Перенесите или архивируйте активы до удаления площадки")
     changed = changes(prior["files"], fingerprints())
+    if explicit and not (args.config or args.apply or upgrade):
+        check(not changed and c == old, "Есть другие правки. Проверьте configure.sh --apply --preview")
     check(
         not any(k.startswith("secrets/") for k in changed),
         "Секреты изменены вручную. Требуется штатная ротация или восстановление",
@@ -300,6 +324,7 @@ def configure(args, upgrade=False):
     if args.preview:
         return
     confirm(args, "Установить обновление" if upgrade else "Применить настройки")
+    advisor.prepare(media)
     image = prior["image"]
     if upgrade:
         image = image_for(args)
@@ -312,30 +337,40 @@ def configure(args, upgrade=False):
         if "secrets/registrar" not in prior["files"] and not (KEYS / "registrar").exists():
             save(KEYS / "registrar", gen() + "\n", 0o400, 11000, 0)
     action = "update" if upgrade else "configure"
-    audit(action + ".start", files=changed, parameters=changes(old, c), image=image)
+    audit(action + ".start", files=changed, parameters=changes(old, c), image=image, advisor=active)
     if old["online_feeds"] != c["online_feeds"]:
         p = CFG / "ossec.conf"
         before = "<vulnerability-detection>\n    <enabled>" + ("yes" if old["online_feeds"] else "no")
         after = "<vulnerability-detection>\n    <enabled>" + ("yes" if c["online_feeds"] else "no")
         check(p.read_text().count(before) == 1, "Проверьте секцию vulnerability-detection")
         save(p, p.read_text().replace(before, after), 0o644)
-    if changed or args.renew_tls or old != c or upgrade:
+    only_advisor = toggle and not (changed or args.renew_tls or old != c or upgrade)
+    if only_advisor:
+        render_compose(c, image, active, HOME)
+    elif changed or args.renew_tls or old != c or upgrade:
         renew = (
             args.renew_tls
             or any(c[k] != old[k] for k in ("admin_ip", "source_ip", "fqdn"))
             or ("cert" in old["tls_import"] and "cert" not in c["tls_import"])
         )
         certificates(c, renew)
-        render(c, image)
+        render(c, image, advisor_enabled=active)
     validate(c)
     diff = changes(prior["files"], fingerprints())
     restart = components(
         old, c, diff, code_changed=prior["deployment"] != code_id(), image_changed=prior["image"] != image
     )
+    if toggle and "soc" not in restart:
+        restart.append("soc")
+    if not active and (toggle or args.no_advisor):
+        advisor.reconcile(False)
     print("Компоненты для пересоздания", restart)
     if not upgrade and not restart and not diff and old == c:
+        if media:
+            advisor.reconcile(True)
         print("Нет изменений")
         health(c)
+        audit(action + ".ok", image=image, recreated=[], files=[], parameters=[], advisor=active)
         return
     # If a listening address changes, retire the old binding before replacing its ACL.
     moving = []
@@ -352,16 +387,22 @@ def configure(args, upgrade=False):
         moving.extend(("worker", "receiver", "soc"))
     if moving:
         dc("stop", "-t", "45", *dict.fromkeys(moving))
-    firewall(c)
+    if not only_advisor:
+        firewall(c)
     if upgrade or any(x in diff for x in ("config/rules.json", "config/assets.json", "config/site.json")):
         setup("migrate", previous_site=old if upgrade and "onboarding" not in old else None)
     started = time.time()
     recreate(restart)
     if upgrade:
-        dc("up", "-d", "--no-recreate")
+        start_all("--no-recreate")
         setup("initialize")
-    elif any(x.startswith("dashboards/") for x in diff):
-        setup("dashboards")
+    else:
+        if active and (toggle or media):
+            advisor.reconcile(True)
+        if any(x.startswith("dashboards/") for x in diff):
+            setup("dashboards")
     health(c, wait=360, fresh_after=started if "worker" in restart or "receiver" in restart else None)
     complete(c, image)
-    audit(action + ".ok", image=image, recreated=restart, files=diff, parameters=changes(old, c))
+    audit(
+        action + ".ok", image=image, recreated=restart, files=diff, parameters=changes(old, c), advisor=active
+    )

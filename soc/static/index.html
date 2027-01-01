@@ -8,6 +8,7 @@
 <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
 <link rel="preload" href="/static/fonts/GolosText.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/advisor.css">
 <script type="module" src="/static/app.js"></script>
 </head>
 <body>
@@ -48,6 +49,63 @@
 </div>
 <dialog id="drawer" aria-labelledby="drawer-heading"></dialog>
 <dialog id="modal" aria-labelledby="modal-heading"></dialog>
+<dialog id="advisor" aria-labelledby="advisor-heading" aria-describedby="advisor-policy"></dialog>
+<template id="advisor-ui">
+  <div class="dialoghead">
+    <div>
+      <h2 id="advisor-heading" tabindex="-1" autofocus>ИИ-помощник SOC</h2>
+      <p id="advisor-policy">Только рекомендации. Изменения вы вносите вручную.</p>
+    </div>
+    <button type="button" class="plain" id="advisor-close" aria-label="Закрыть помощника">
+      <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M5 19 19 5"/></svg>
+    </button>
+  </div>
+  <div class="inside" id="advisor-scroll">
+    <p id="advisor-loading" role="status">Загружаю правила SOC…</p>
+    <button type="button" class="tool" id="advisor-retry" hidden>Повторить подключение</button>
+    <div id="advisor-context" hidden>
+      <div class="advisor-modes" role="group" aria-label="Что разобрать">
+        <button type="button" data-mode="rule" aria-controls="advisor-rule">Правило</button>
+        <button type="button" data-mode="incident" aria-controls="advisor-incident">Инцидент</button>
+        <button type="button" data-mode="connection" aria-controls="advisor-connection">Подключение</button>
+      </div>
+      <label id="advisor-rule">Правило SOC<select name="rule"></select></label>
+      <label id="advisor-incident" hidden>Инцидент<select name="incident_id"></select></label>
+      <fieldset id="advisor-connection" hidden disabled>
+        <legend>Параметры источника</legend>
+        <label>Канал<select name="channel">
+          <option value="udp">Syslog · UDP</option><option value="tcp">Syslog · TCP</option>
+          <option value="tls">Syslog · TLS</option><option value="windows">АРМ · Windows</option>
+          <option value="linux">АРМ · Linux</option>
+        </select></label>
+        <label>Ожидаемая зона<select name="expected"><option>IT</option><option>OT</option><option>DMZ</option></select></label>
+        <label>IPv4 источника<input name="sender" type="text" maxlength="15" placeholder="192.0.2.24" inputmode="decimal" required autocomplete="off" spellcheck="false"></label>
+        <label>IPv4 сервера SOC<input name="destination" type="text" maxlength="15" placeholder="192.0.2.10" inputmode="decimal" required autocomplete="off" spellcheck="false"></label>
+        <label>Порт приёма<input name="target" type="number" min="1" max="65535" required autocomplete="off" inputmode="numeric"></label>
+        <label>Адаптер<select name="adapter"><option value="syslog">Syslog</option><option value="cisco">Cisco</option></select></label>
+        <label hidden>Порт регистрации<input name="enroll" type="number" min="1" max="65535" required disabled autocomplete="off" inputmode="numeric"></label>
+      </fieldset>
+      <p id="advisor-caption"></p>
+      <p id="advisor-help" hidden>Помощник объяснит правило и предложит проверки. Для разбора конкретного события откройте карточку инцидента и нажмите «Разобрать с ИИ».</p>
+    </div>
+    <div id="advisor-thread" aria-label="Разбор" role="log" aria-relevant="additions"></div>
+    <div id="advisor-prompts" hidden>
+      <strong>Быстрые вопросы</strong>
+      <div></div>
+    </div>
+  </div>
+  <div id="advisor-compose" hidden>
+    <p role="status" id="advisor-status"></p>
+    <p role="alert" id="advisor-error"></p>
+    <label for="advisor-question">Ваш вопрос</label>
+    <textarea id="advisor-question" rows="2" maxlength="220" autocomplete="off" spellcheck="false"
+      placeholder="Например, какие журналы сверить?" aria-describedby="advisor-hint"></textarea>
+    <div class="row">
+      <span id="advisor-hint">Без паролей, адресов и фрагментов журналов. До 220 знаков.</span>
+      <button type="button" class="primary" id="advisor-ask" aria-keyshortcuts="Control+Enter Meta+Enter" title="Спросить · Ctrl + Enter">Спросить</button>
+    </div>
+  </div>
+</template>
 <div id="toast" role="status" hidden></div>
 </body>
 </html>

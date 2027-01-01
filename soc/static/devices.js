@@ -52,6 +52,7 @@ export function registration(c,me,filter,{field,choose}){
   <div><small>Порт UDP</small><strong>${esc(port)}</strong></div>
  </div>
  ${!p.syslog||!allowed.length?'<p class="device-alert">Автоматический приём не настроен. Проверьте профили сетей и площадок.</p>':''}
+ ${me.native?button('advisor-connection','Проверить подключение с ИИ','advisor','advisor-link'):''}
  <details><summary>Разрешённые сети · ${n(allowed.length)}</summary>
  <ul class="device-networks">${details}</ul>
  <p class="subtle">Для сетей с несколькими площадками действует наиболее точный префикс. Явные маршруты имеют приоритет. Для устройств за общим адресом требуется отдельный маршрут.</p>

@@ -1,0 +1,40 @@
+{
+  "code_sha256": "54973cdba472664fd166ce12c12a13c2d4971e30a7cd25d5fecb5ca4af11796e",
+  "network": {
+    "name": "SOC-0.1.7-CentOS-amd64.tar",
+    "bytes": 1259438080,
+    "sha256": "f09c86562484425f7a175df5f66005b6203dec2b653718e385a564982bda955b"
+  },
+  "offline": {
+    "name": "SOC-0.1.7-CentOS-amd64-offline.tar",
+    "bytes": 4490219520,
+    "sha256": "bfc91da1295f853ebad4b1a84fe9a08b1bee95831c732030e8e6f4aea81db4ac"
+  },
+  "dependencies": 182,
+  "offline_manifest_sha256": "53425c4291f94d9f170815923de1974235bc26bd3a81e3b45156d00b884ba8e7",
+  "advisor": {
+    "image": "soc/advisor:0.1.0",
+    "file": "SOC-Advisor-0.1.0-linux-amd64.tar.gz",
+    "sha256": "f5b95599d48be47e2fab76820de43be42d80c3b895744250274fc906016d7713",
+    "model": "Qwen3.5-0.8B-Q8_0.gguf",
+    "model_sha256": "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c",
+    "memory_mib": 1536,
+    "cpus": 2,
+    "network": "none",
+    "apply": false
+  },
+  "archive_members": {
+    "source": 249,
+    "network": 254,
+    "offline": 438
+  },
+  "network_installation": "not tested",
+  "local_installation": "initial candidate on a clean VM, then final code upgrade on the main server",
+  "limits": [
+    "No fresh install of the final outer archive",
+    "No long endurance run",
+    "No separate KSC, KICS or KES server",
+    "No physical Catalyst",
+    "No new disaster recovery exercise"
+  ]
+}

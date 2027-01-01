@@ -1,5 +1,6 @@
 """Authenticated portal. Feeds and human sessions are separate security principals."""
 
+import asyncio
 import json
 import secrets
 from datetime import timedelta
@@ -13,7 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
-from . import device_api
+from . import advisor, device_api
 from .auth import Input, administrator, failure, responder, router, session, transaction
 from .db import Asset, Jsonb, audit, canonical, put_asset, sha
 from .indexer import coverage
@@ -26,6 +27,7 @@ STATIC = BASE / "static"
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
 app.include_router(router)
 app.include_router(device_api.router)
+app.include_router(advisor.router)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 F = Annotated[Filters, Query()]
 
@@ -35,7 +37,14 @@ async def guard(request: Request, call_next):
     try:
         if int(request.headers.get("content-length", 0)) > 2 * 1024 * 1024:
             return JSONResponse({"detail": "Размер запроса превышен"}, 413)
-        response = await call_next(request)
+        if request.url.path.startswith("/api/advisor/"):
+            try:
+                async with asyncio.timeout(52):
+                    response = await call_next(request)
+            except TimeoutError:
+                response = JSONResponse({"detail": advisor.UNAVAILABLE}, 503)
+        else:
+            response = await call_next(request)
     except Exception as e:
         # The request or exception can contain private evidence.
         print("HTTP request failed", type(e).__name__)

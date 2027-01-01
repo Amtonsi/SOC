@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from . import advisor
 from .common import (
     CERT,
     CFG,
@@ -245,6 +246,7 @@ def validate(c):
                     "Проверьте имя XML " + f.name,
                 )
     dc("config", "--quiet")
+    advisor.validate()
     validate_wazuh()
     setup("validate")
     dc("run", "--rm", "-T", "--no-deps", "--entrypoint", "nginx", "edge", "-t")
@@ -396,7 +398,7 @@ def readiness(c, wait=180, fresh_after=None, *, worker_version=VERSION):
     return rows
 
 
-def health(c, wait=180, fresh_after=None, check_defaults=False):
+def health(c, wait=180, fresh_after=None, check_defaults=False, *, require_advisor=False):
     host_checks()
     run("firewall-cmd", "--state")
     run("systemctl", "is-active", "--quiet", "soc-ingress.service")
@@ -414,7 +416,16 @@ def health(c, wait=180, fresh_after=None, check_defaults=False):
             cert = tls.getpeercert()
             check(ssl.cert_time_to_seconds(cert["notAfter"]) > time.time() + 86400, "Скоро истечёт TLS")
             print("TLS", tls.version(), cert["notAfter"])
-    print("SOC", VERSION, "·", len(rows), "компонентов · проверки завершены")
+    count = len(rows)
+    if advisor.enabled():
+        if advisor.healthy(wait):
+            print("Помощник SOC · проверены образ и каталог через сокет портала")
+            count += 1
+        else:
+            warning = "Помощник SOC недоступен. Основные службы прошли проверку."
+            check(not require_advisor, warning)
+            print(warning)
+    print("SOC", VERSION, "·", count, "компонентов · проверки завершены")
 
 
 def complete(c, image, first=False):
@@ -431,6 +442,7 @@ def complete(c, image, first=False):
         applied=now(),
         config=c,
         image=image,
+        advisor=advisor.enabled(),
         defaults=source_map(),
         files=fingerprints(),
         deployment=code_id(),

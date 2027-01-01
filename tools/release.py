@@ -18,7 +18,7 @@ PREFIX = "SOC-" + VERSION
 TOP = set(
     (
         ".dockerignore .editorconfig .gitattributes .gitignore Dockerfile VERSION README.md NOTICE.md LICENSE "
-        "compose.yaml requirements.in requirements.lock install.sh configure.sh bootstrap-host.sh agents.sh "
+        "compose.yaml requirements.in requirements.lock start.sh install.sh configure.sh bootstrap-host.sh agents.sh "
         "backup.sh bundle.sh healthcheck.sh prune.sh restore.sh rotate.sh update.sh verify.sh "
         "fieldkit/__init__.py fieldkit/offline_cache.py fieldkit/test_cache.py "
         "fieldkit/agent_ready.py fieldkit/test_agent_ready.py"

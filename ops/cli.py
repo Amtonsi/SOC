@@ -39,6 +39,14 @@ def parser():
         a = sub.add_parser(cmd, prog="./" + cmd + ".sh")
         if cmd in ("install", "configure", "update", "restore", "rotate", "prune"):
             a.add_argument("--yes", action="store_true", help="подтвердить заранее проверенные параметры")
+        if cmd in ("install", "configure", "update", "restore"):
+            advisor = a.add_mutually_exclusive_group()
+            advisor.add_argument(
+                "--advisor-media", type=Path, help="включить помощника из каталога с образом и моделью"
+            )
+            advisor.add_argument(
+                "--no-advisor", action="store_true", help="отключить помощника, сохранив модель и образ"
+            )
         if cmd in ("install", "configure", "update"):
             a.add_argument("--config", type=Path, help="site.json")
             a.add_argument("--preview", action="store_true", help="проверка параметров без применения")
@@ -115,7 +123,7 @@ def main(args):
     if action == "healthcheck":
         check(0 <= args.wait <= 1800, "Неверный таймаут")
         check(not different, "Изменены файлы. Проверьте и примените параметры " + ", ".join(different))
-        health(c, wait=args.wait)
+        health(c, wait=args.wait, require_advisor=True)
     elif action == "verify":
         from tools.images import main as images
 

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .checks import code_id, complete, health
 from .common import KEYS, audit, check, dc, dump, release_image, sha, state
-from .deployment import confirm, recreate, supplied
+from .deployment import confirm, recreate, start_all, supplied
 from .provision import credentials, keys
 from .snapshot import backup
 
@@ -88,7 +88,7 @@ def rotate(args, c):
             )
         started = time.time()
         recreate(services)
-        dc("up", "-d", "--no-recreate")
+        start_all("--no-recreate")
         health(c, 420, started)
         if "registration" in groups:
             check(

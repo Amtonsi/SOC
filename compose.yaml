@@ -205,6 +205,50 @@ services:
       interval: 20s
       retries: 5
 
+  # Separate profile. The generated override grants only soc access to the socket.
+  # Do not inherit x-unit (core network) or x-soc (database and settings).
+  advisor:
+    profiles: ["advisor"]
+    image: soc/advisor:0.1.0
+    # server.py handles KeyboardInterrupt and releases the inference runtime.
+    stop_signal: SIGINT
+    stop_grace_period: 15s
+    pull_policy: never
+    restart: unless-stopped
+    network_mode: none
+    user: "11010:11010"
+    read_only: true
+    privileged: false
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=8m,mode=1777"]
+    volumes:
+      - "${SOC_HOME}-advisor/model:/opt/model:ro,Z"
+      - "${SOC_HOME}-advisor/run:/run/advisor:rw,z"
+    cpus: 2.0
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    pids_limit: 48
+    ulimits:
+      core: 0
+    logging:
+      driver: none
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -IB
+        - -c
+        - |
+          import socket
+          with socket.socket(socket.AF_UNIX) as s:
+              s.settimeout(2)
+              s.connect('/run/advisor/advisor.sock')
+      start_period: 30s
+      interval: 20s
+      timeout: 4s
+      retries: 3
+
   worker:
     <<: *soc
     command: ["python","-m","soc.worker"]

@@ -1,6 +1,6 @@
 {
   "product": "SOC",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "license": "MIT",
   "platform": "linux/amd64",
   "system": "CentOS Stream 10",
@@ -9,7 +9,7 @@
     "sha256": "85f792e7758a40b5d14736c423e8f4a23a6f261ae718b2d7e512dfa87cd6eb77",
     "kernel": "6.12.0-295.el10.x86_64",
     "vCPU": 4,
-    "memory_mib": 6144,
+    "memory_mib": 8192,
     "storage_gib": 96,
     "profile": "minimal",
     "internet": false
@@ -43,5 +43,16 @@
   },
   "reference": "manifests/sources.json",
   "implementation": "manifests/transfer.json",
-  "acceptance": "acceptance.json"
+  "acceptance": "acceptance.json",
+  "advisor": {
+    "image": "soc/advisor:0.1.0",
+    "file": "SOC-Advisor-0.1.0-linux-amd64.tar.gz",
+    "sha256": "f5b95599d48be47e2fab76820de43be42d80c3b895744250274fc906016d7713",
+    "model": "Qwen3.5-0.8B-Q8_0.gguf",
+    "model_sha256": "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c",
+    "memory_mib": 1536,
+    "cpus": 2,
+    "network": "none",
+    "apply": false
+  }
 }

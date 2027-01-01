@@ -1,0 +1,119 @@
+{
+  "code_sha256": "54973cdba472664fd166ce12c12a13c2d4971e30a7cd25d5fecb5ca4af11796e",
+  "from": "0.1.6",
+  "to": "0.1.7",
+  "mode": "manual maintenance",
+  "profile": "minimal",
+  "vcpus": 4,
+  "memory_allocated_mib": 8192,
+  "backup": {
+    "snapshot_version": "0.1.6",
+    "encrypted_copy_verified": true,
+    "backup_and_readiness_seconds": 66.4
+  },
+  "update": {
+    "start_utc": "2027-01-01T09:36:06Z",
+    "end_utc": "2027-01-01T09:38:24Z",
+    "exit_code": 0,
+    "plan_site_changes": 0,
+    "image": "soc/platform:0.1.7-7169bcf5b155b870",
+    "mode": "offline"
+  },
+  "scope": "Pre-upgrade identifiers checked by set inclusion. active ingest continued after start. No identifiers published.",
+  "preservation": {
+    "before": {
+      "event": 9628,
+      "raw_event": 9628,
+      "incident": 172,
+      "evidence": 4678,
+      "timeline": 4742,
+      "asset": 10,
+      "app_user": 6,
+      "saved_view": 0,
+      "policy_change": 3,
+      "device_change": 1
+    },
+    "after": {
+      "event": 9667,
+      "raw_event": 9667,
+      "incident": 172,
+      "evidence": 4700,
+      "timeline": 4764,
+      "asset": 10,
+      "app_user": 6,
+      "saved_view": 0,
+      "policy_change": 3,
+      "device_change": 1
+    },
+    "missing": {
+      "event": 0,
+      "raw_event": 0,
+      "incident": 0,
+      "evidence": 0,
+      "timeline": 0,
+      "asset": 0,
+      "app_user": 0,
+      "saved_view": 0,
+      "policy_change": 0,
+      "device_change": 0
+    },
+    "configuration_files_equal": true
+  },
+  "docker": {
+    "services": [
+      "advisor",
+      "agent",
+      "db",
+      "edge",
+      "receiver",
+      "soc",
+      "wazuh.dashboard",
+      "wazuh.indexer",
+      "wazuh.manager",
+      "worker",
+      "zabbix",
+      "zabbix-web"
+    ],
+    "network": "none",
+    "port_bindings": 0,
+    "root_readonly": true,
+    "restart": "unless-stopped",
+    "cpu_limit": 2,
+    "memory_mib": 1536,
+    "idle_server_mib": 27,
+    "advisor_status": "healthy",
+    "service_mounts": {
+      "/opt/model": false,
+      "/run/advisor": true
+    },
+    "stop_signal": "SIGINT",
+    "portal_mount": "ro",
+    "socket_mode": "0o660",
+    "selinux": "Enforcing",
+    "no_restarts": true
+  },
+  "browser": {
+    "tls": "TLSv1.3",
+    "scope": "trusted-profile",
+    "browser": "159.0.8154.113",
+    "page": 200,
+    "login": 200,
+    "rule": {
+      "checked": true,
+      "http": 200,
+      "via": "guard",
+      "intent": "check",
+      "rendered_sections": 2,
+      "panel_cleared": true
+    },
+    "incident": {
+      "checked": true,
+      "http": 200,
+      "via": "guard",
+      "intent": "check",
+      "rendered_sections": 3,
+      "panel_cleared": true
+    },
+    "browser_errors": 0
+  }
+}

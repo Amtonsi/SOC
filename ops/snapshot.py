@@ -14,6 +14,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 
+from . import advisor
 from .checks import (
     changes,
     code_id,
@@ -40,9 +41,9 @@ from .common import (
     sha,
     state,
 )
-from .deployment import confirm, image_for
+from .deployment import confirm, image_for, start_all
 from .inputs import check_site
-from .provision import firewall
+from .provision import firewall, render_compose
 
 
 def timestamp():
@@ -103,6 +104,7 @@ def backup(out, prior, auto=False):
                     version=prior["version"],
                     format=1,
                     image=prior["image"],
+                    advisor=prior.get("advisor", False),
                     data=str(data),
                     home=str(HOME),
                     created=now(),
@@ -214,6 +216,7 @@ def restore(args):
     prior = state()
     with tarfile.open(src, "r:gz") as arc:
         meta = read_info(arc)
+        active, media = advisor.plan(args, None, meta.get("advisor", False))
         data = Path(meta["data"])
         check(
             not src.is_relative_to(data) and not src.is_relative_to(HOME), "Вынесите копию из каталогов данных"
@@ -230,6 +233,7 @@ def restore(args):
         )
         print("Восстановление", meta["created"], "·", data, "· текущие каталоги будут сохранены рядом")
         confirm(args, "Остановить службы и восстановить состояние")
+        advisor.prepare(media)
         image = image_for(args)
         check(image == meta["image"], "Иной исходный код приложения. Возьмите сборку резервной копии")
         tag = timestamp() + "-" + secrets.token_hex(3)
@@ -245,9 +249,15 @@ def restore(args):
     restored = obj(stages["settings"] / "installed.json")
     check(c == restored["config"] and c["data"] == meta["data"] and restored["ready"], "Копия не завершена")
     check_site(c)
+    check(restored.get("advisor", False) == meta.get("advisor", False), "Неверное состояние помощника в копии")
+    if active != restored.get("advisor", False):
+        render_compose(c, image, active, stages["settings"])
+        restored["advisor"] = active
+        save(stages["settings"] / "installed.json", dump(restored))
     saved = {}
     if prior:
-        dc("down", "-t", "90")
+        # Include the optional service even if a previous disable was interrupted after rendering.
+        dc("--profile", "advisor", "down", "-t", "90")
     swapped = []
     try:
         for name, path in targets.items():
@@ -276,11 +286,11 @@ def restore(args):
             "DELETE FROM web_session",
         )
         started = time.time()
-        dc("up", "-d")
+        start_all()
         health(c, 420, started)
     except BaseException:
         if "settings" in swapped:
-            dc("down", "-t", "75", required=False)
+            dc("--profile", "advisor", "down", "-t", "75", required=False)
         for name, path in reversed(list(targets.items())):
             if name in swapped:
                 path.rename(stages[name])
@@ -288,10 +298,10 @@ def restore(args):
                 saved[name].rename(path)
         if prior:
             firewall(prior["config"])
-            dc("up", "-d")
+            start_all()
             health(prior["config"], 420)
         raise
-    audit("restore.ok", source_sha=args.sha256, rollback=[str(p) for p in saved.values()])
+    audit("restore.ok", source_sha=args.sha256, rollback=[str(p) for p in saved.values()], advisor=active)
     save(
         data / "status/backup.json",
         dump({"at": meta["created"], "sha256": args.sha256, "restored_at": now()}),

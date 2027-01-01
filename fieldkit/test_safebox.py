@@ -53,10 +53,10 @@ class Box(unittest.TestCase):
                 valid_name(bad)
 
     def test_cold_copy_includes_new_release_and_rejects_unknown_versions(self):
-        for version in ("0.1.5", "0.1.6"):
+        for version in ("0.1.5", "0.1.6", "0.1.7"):
             blob = example(version)
             self.assertEqual(inspect_snapshot(blob, digest(blob))["version"], version)
-        for version in ("0.1.7", "0.1.6-extra", "1.6", None):
+        for version in ("0.1.8", "0.1.7-extra", "1.6", None):
             with self.assertRaises(ValueError):
                 blob = example(version)
                 inspect_snapshot(blob, digest(blob))
@@ -66,13 +66,13 @@ class Box(unittest.TestCase):
 
         from fieldkit.safebox import stage
 
-        blob = example("0.1.6")
+        blob = example("0.1.7")
         with (
             patch("fieldkit.safebox.channel") as gate,
             patch("fieldkit.safebox.transfer") as push,
         ):
             stage(None, "soc-dr", blob, digest(blob))
-        self.assertIn('test "$(cat /opt/soc/VERSION)" = 0.1.6', gate.call_args.args[2])
+        self.assertIn('test "$(cat /opt/soc/VERSION)" = 0.1.7', gate.call_args.args[2])
         push.assert_called_once()
 
     def test_source_digest_and_archive_format_are_checked(self):

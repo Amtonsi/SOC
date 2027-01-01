@@ -37,9 +37,15 @@ def check(ok, msg):
 
 
 def run(*args, stdin=None, capture=False, quiet=False, required=True, timeout=None):
+    env = None
+    if args[:2] == ("docker", "compose"):
+        # Use only the accepted profile from --env-file, including on a pre-0.1.7 host.
+        env = os.environ.copy()
+        env.pop("COMPOSE_PROFILES", None)
     p = sp.run(
         [str(x) for x in args],
         cwd=ROOT,
+        env=env,
         input=stdin,
         text=True,
         timeout=timeout,

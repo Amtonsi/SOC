@@ -1,0 +1,100 @@
+{
+  "scope": "Preliminary build. Separate clean CentOS Stream 10 VM, no outbound route. Not the final TAR.",
+  "candidate_tar_sha256": "a344e7c7e101765811206853603c7519aa78df7e352c486f7166dea36e051e5f",
+  "candidate_code_sha256": "491a6d3bf5e0c41fc8ef700445f745f41da1a6f4ff6fc45b917f59a330c17f73",
+  "candidate_kit_bytes": 4108800000,
+  "profile": "minimal",
+  "vcpus": 4,
+  "memory_allocated_mib": 8192,
+  "preview_exit": 0,
+  "first_start_exit": 0,
+  "start_seconds": 280.4,
+  "startup_services": 12,
+  "selinux": "Enforcing",
+  "tests_private_docker": {
+    "count": 154,
+    "seconds": 54.467,
+    "outcome": "OK"
+  },
+  "isolated_browser": {
+    "tls": "TLSv1.3",
+    "scope": "isolated-render-on-verified-https-responses",
+    "browser": "159.0.8154.113",
+    "page": 200,
+    "login": 200,
+    "rule": {
+      "checked": true,
+      "http": 200,
+      "via": "guard",
+      "intent": "check",
+      "rendered_sections": 2,
+      "panel_cleared": true
+    },
+    "incident": {
+      "checked": true,
+      "http": 200,
+      "via": "guard",
+      "intent": "check",
+      "rendered_sections": 3,
+      "panel_cleared": true
+    },
+    "browser_errors": 0
+  },
+  "test_origin_direct_chrome_http": 499,
+  "api": {
+    "anonymous": 401,
+    "login": 200,
+    "catalog": 200,
+    "rules": 14,
+    "csrf": 403,
+    "explain": {
+      "intent": "explain",
+      "via": "guard",
+      "sections": 3,
+      "diffs": 0,
+      "elapsed": 3.23
+    },
+    "denied": {
+      "intent": "refuse",
+      "via": "policy",
+      "sections": 1,
+      "diffs": 0,
+      "elapsed": 0.05
+    },
+    "suggest": {
+      "intent": "suggest",
+      "via": "guard",
+      "sections": 4,
+      "diffs": 1,
+      "elapsed": 3.25
+    },
+    "unexpected_body": 422,
+    "portal": 200
+  },
+  "cpu_inference_sample": {
+    "status": 200,
+    "via": "model",
+    "intent": "limits",
+    "elapsed_s": 3.11,
+    "runtime_observed": true,
+    "model_mapped": true,
+    "sampled_peak_rss_mib": 953
+  },
+  "availability": {
+    "after_signal_change": "SIGINT",
+    "advisor_stop_exit": 0,
+    "services_running_while_stopped": 11,
+    "api_http": 503,
+    "portal_http": 200,
+    "dashboard_http": 200,
+    "recovered_ask_http": 200
+  },
+  "changes_since_candidate": [
+    "OFFLINE-ONLY marker on Windows",
+    "source package in kit",
+    "SIGINT when stopping advisor",
+    "503 status description",
+    "validation of locally exported media",
+    "updated manual and tests"
+  ]
+}

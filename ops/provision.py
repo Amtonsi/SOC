@@ -8,10 +8,10 @@ from pathlib import Path
 
 from tools.windows import XP_GROUP, XP_GROUP_SHA256, XP_LIMIT, xp_files
 
+from . import advisor
 from .common import (
     CERT,
     CFG,
-    ENV,
     HOME,
     KEYS,
     ROOT,
@@ -442,7 +442,7 @@ def endpoint(host, port):
     return host if port == 443 else f"{host}:{port}"
 
 
-def render(c, image):
+def render_compose(c, image, advisor_enabled, home):
     p = c["ports"]
     cpu, _ = resources()
     _, _, _, heap, idx, mgr, dash, pg, node, _ = PROFILES[c["profile"]]
@@ -464,8 +464,10 @@ def render(c, image):
         "DASH_RAM": dash,
         "NODE_HEAP": node,
     }
+    if advisor_enabled:
+        env["COMPOSE_PROFILES"] = "advisor"
     env.update({k.upper() + ("_PORT" if k in ("https", "agent", "enroll") else ""): v for k, v in p.items()})
-    save(ENV, "".join(f"{k}={v}\n" for k, v in env.items()))
+    save(home / "compose.env", "".join(f"{k}={v}\n" for k, v in env.items()))
     # External connections are opt-in and are not shared with the ingest API or database.
     services = {}
     if c["auth"] == "ldap":
@@ -473,13 +475,20 @@ def render(c, image):
     if c["notifications"]:
         services["worker"] = {"networks": ["core", "notifications"]}
     networks = {v["networks"][-1]: {} for v in services.values()}
+    if advisor_enabled:
+        services.setdefault("soc", {}).update(advisor.PORTAL)
     aliases = syslog_aliases(c)
     if aliases:
         services["receiver"] = {"ports": aliases}
     save(
-        HOME / "networks.json",
+        home / "networks.json",
         dump({"services": services, "networks": networks}),
     )
+
+
+def render(c, image, *, advisor_enabled=False):
+    render_compose(c, image, advisor_enabled, HOME)
+    p = c["ports"]
     conf = (ROOT / "config/nginx.conf.in").read_text()
     hosts = list(dict.fromkeys([c["fqdn"].lower(), c["admin_ip"]]))
     for k, v in {

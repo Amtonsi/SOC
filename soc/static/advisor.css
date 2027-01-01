@@ -1,0 +1,84 @@
+/* Панель поверх карточки оставляет несохранённые поля оператора на месте. */
+.advisor-link{min-height:var(--control);padding:7px 12px;background:var(--hover);border:1px solid var(--line);color:var(--a2)}
+.advisor-link:hover,.advisor-link:focus-visible{border-color:var(--a)}
+#header .advisor-link{white-space:nowrap}
+#drawer .row>.advisor-link{margin-left:auto}
+#advisor{position:fixed;inset:0 0 0 auto;margin:0;width:min(550px,100%);height:100dvh;max-height:100dvh;
+ border-radius:15px 0 0 15px;overflow:hidden;overflow-wrap:anywhere;--pad:24px}
+#advisor[open]{display:flex;flex-direction:column}
+#advisor .dialoghead{flex:none;padding:17px var(--pad);border-bottom:1px solid var(--line)}
+#advisor-heading{display:flex;align-items:center;gap:9px;outline:none}
+#advisor-heading:before{content:"";width:4px;height:1.1em;background:var(--a);border-radius:2px}
+#advisor-policy{font-size:12px;margin-top:5px;line-height:1.45}
+#advisor-close{flex:none;margin-right:-8px}
+#advisor-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:20px var(--pad);
+ gap:22px;scroll-padding-block:18px;scrollbar-width:thin}
+#advisor-scroll>*{flex:none;min-width:0}
+#advisor-retry{align-self:flex-start}
+#advisor-loading:has(+ #advisor-retry:not([hidden])){color:var(--rose)}
+.advisor-modes{display:flex;gap:3px;padding:3px;background:var(--bg);border-radius:10px;margin-bottom:18px}
+.advisor-modes button{min-height:36px;color:var(--sub);flex:1;padding:5px 9px}
+.advisor-modes button:hover{color:var(--a2)}
+.advisor-modes [aria-pressed=true]{background:var(--paper);box-shadow:0 1px 4px #1026381f;color:var(--a2)}
+#advisor-context label{display:block}
+#advisor-context select{text-overflow:ellipsis}
+#advisor-connection{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;min-width:0;
+ border:none;padding:0;margin:0}
+#advisor-connection legend{padding:0;margin-bottom:10px;font-size:14px;color:var(--strong)}
+#advisor-caption{margin-top:9px}
+#advisor-help{margin-top:12px;border-inline-start:2px solid var(--line);padding-left:12px}
+#advisor-question::placeholder,#advisor-connection input::placeholder{color:var(--sub);opacity:1}
+#advisor-prompts>strong,#advisor-compose label{font-size:13px;font-weight:550}
+#advisor-prompts>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#advisor-prompts button{min-width:0;text-align:left;line-height:1.4;padding:12px;justify-content:space-between;
+ border:1px solid var(--line);color:var(--a2)}
+#advisor-prompts button:after{content:"";flex:none;width:6px;height:6px;border:solid currentColor;
+ border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin-right:2px}
+#advisor-prompts button:hover{border-color:var(--a);background:var(--hover)}
+#advisor-thread:empty,#advisor-compose p:empty{display:none}
+#advisor-thread article+article{border-top:1px solid var(--line);padding-top:20px;margin-top:20px}
+#advisor-thread .advisor-sent{margin-left:auto;width:fit-content;max-width:92%;border-radius:10px 10px 0 10px;
+ padding:10px 14px;background:var(--hover);color:var(--a2);font-weight:500;margin-bottom:18px}
+#advisor-thread .advisor-origin,#advisor-thread .advisor-source{font-size:12px;color:var(--sub)}
+#advisor-thread .advisor-source{margin-top:12px}
+#advisor-thread h3{font-size:17px;line-height:1.3;margin:5px 0 12px}
+#advisor-thread h4{margin:0 0 5px;color:var(--strong);font-size:14px;font-weight:600}
+#advisor-thread section{margin-top:12px}
+#advisor-thread section p,#advisor-thread li{font-size:14px;line-height:1.55;color:var(--ink)}
+#advisor-thread ol{padding-inline-start:22px}
+#advisor-thread li::marker{color:var(--a2);font-weight:600}
+#advisor-thread li+li{margin-top:6px}
+.advisor-diff{padding:12px 16px;background:var(--bg);border-inline-start:3px solid var(--a);border-radius:0 8px 8px 0}
+.advisor-diff small{display:block;margin-top:5px}
+#advisor-compose{border-top:1px solid var(--line);padding:14px var(--pad) max(16px,env(safe-area-inset-bottom))}
+#advisor-compose p{font-size:13px;line-height:1.4;margin-bottom:9px}
+#advisor-error{color:var(--rose)}
+#advisor-status{color:var(--a2)}
+#advisor-question{resize:none;min-height:0;line-height:1.4}
+#advisor-compose .row{justify-content:space-between;gap:14px;margin-top:10px}
+#advisor-hint{font-size:12px;color:var(--sub);line-height:1.4}
+@media(max-width:760px){
+ #header .advisor-link{margin-right:3px;padding:6px 8px;gap:4px}
+ #header .advisor-link span span{display:none}
+}
+@media(max-width:550px){
+ #advisor{border-radius:0;--pad:16px}
+ #advisor .dialoghead{padding-block:12px}
+ #advisor-scroll{padding-block:15px;gap:16px}
+ .advisor-modes button{font-size:12px;padding-inline:4px}
+ #advisor-connection{gap:10px}
+ #advisor-connection select,#advisor-connection input{font-size:13px;padding:7px}
+ #advisor-prompts button{padding:10px}
+ #advisor-compose{padding-top:10px}
+}
+@media(max-width:390px){
+ #header .advisor-link svg{display:none}
+ #advisor-prompts>div,#advisor-connection{grid-template-columns:1fr}
+ #drawer .row>.advisor-link{margin-left:0}
+}
+@media(max-height:525px){
+ #advisor[open]{display:block;overflow:auto}
+ #advisor-scroll{overflow:visible}
+ #advisor .dialoghead{padding-block:8px}
+ #advisor-thread article{scroll-margin-top:90px}
+}

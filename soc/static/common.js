@@ -46,6 +46,7 @@ const icons={
  bell:'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
  key:'M12 9a5 5 0 1 0-3 4.6L12 17h3v3h5v-4l-8-7Z',
  lock:'M5 10h14v11H5zm3 0V7a4 4 0 0 1 8 0v3m-4 4v3',
+ advisor:'M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm8 3 1.3 3.2 3.2 1.3-3.2 1.3L12 15l-1.3-3.2-3.2-1.3 3.2-1.3Z',
 }
 export function icon(k,size=18){return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" width="'+size+'" height="'+size+'" aria-hidden="true"><path d="'+(icons[k]||icons.grid)+'"/></svg>'}
 export const button=(action,label,ic='',cls='',value='',title='')=>'<button type="button" data-action="'+action+'" data-value="'+esc(value)+'" class="'+cls+'" '+(title?'title="'+esc(title)+'" aria-label="'+esc(title)+'"':'')+'>'+(ic?icon(ic):'')+esc(label)+'</button>'

@@ -175,7 +175,7 @@ def main():
     selected, urls = inputs(files)
     if a.plan:
         print(
-            "SOC 0.1.6 · 177 исходных файлов, 4 метаданных DNF, 1 архив образов и 9 отдельных RPM VMware Tools"
+            "SOC 0.1.7 · 177 исходных файлов, 4 метаданных DNF, 1 архив образов и 9 отдельных RPM VMware Tools"
         )
         return
     target = stage(a.mirror, a.stage or a.online, selected, urls)

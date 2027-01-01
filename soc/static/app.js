@@ -1,16 +1,21 @@
 import {$,esc,n,icon,button,sections,groups,roles,names,statuses,qualities,priorities,opts,badge,prio,table,empty,item,labels,text,list,code,panel} from './common.js'
 import {render,labelsTime,eventsTable} from './views.js'
 import {arrival,deviceCard,historyPanel,notices,registration} from './devices.js'
+import {createAdvisor} from './advisor.js'
 
 let me=null, inventory=[], views=[], page=null, filters={section:'overview'}, loadId=0, timer=null
 let dark=localStorage.getItem('soc-theme')==='dark' || (!localStorage.getItem('soc-theme') && matchMedia('(prefers-color-scheme: dark)').matches)
 const shell=$('#shell'),drawer=$('#drawer'),modal=$('#modal')
+const advisor=createAdvisor($('#advisor'),api)
+const sessionChange=window.BroadcastChannel?new BroadcastChannel('soc-session'):null
+if(sessionChange)sessionChange.onmessage=advisor.close
+window.addEventListener('pagehide',advisor.close)
 const allowed=new Set(['section','site','object','zone','segment','asset','hours','start','end','priority','status','source','kind','q','synthetic','clock','quality','offset','rule','limit'])
 const dates=(v,mode='full')=>labelsTime(v,me.timezone,mode)
 const scoped=['site','object','zone','segment','asset','hours','start','end','synthetic','clock']
 const descriptor={'hours':'Период','site':'Площадка','object':'Объект','zone':'Зона','segment':'Сегмент','asset':'Актив','source':'Источник',q:'Поиск',kind:'Событие',priority:'Приоритет',status:'Статус',quality:'Качество',rule:'Правило',synthetic:'Тест',clock:'Время'}
 const periods={1:'Последний час',6:'Последние 6 часов',24:'Последние 24 часа',72:'Последние 3 дня',168:'Последние 7 дней',720:'Последние 30 дней',2160:'Последние 90 дней'}
-const close=()=>{modal.close();drawer.close()}
+const close=()=>{advisor.close();modal.close();drawer.close()}
 const clean=values=>Object.fromEntries(Object.entries(values).filter(([k,v])=>allowed.has(k)&&v!==''&&v!=null&&v!==false&&v!==0&&v!=='false'&&!(k==='clock'&&v==='event')))
 const qs=(values=filters)=>new URLSearchParams(clean(values)).toString()
 const getForm=form=>Object.fromEntries(new FormData(form))
@@ -28,20 +33,23 @@ function error(err){
  if(target)target.textContent=err.message
  else notify(err.message)
 }
-async function api(path,method='GET',body){
+async function api(path,method='GET',body,signal){
  const headers={}
  if(me&&method!=='GET')headers['X-CSRF-Token']=me.csrf
  if(body)headers['Content-Type']='application/json'
- const r=await fetch(path,{method,credentials:'same-origin',headers,body:body?JSON.stringify(body):undefined})
+ const r=await fetch(path,{method,credentials:'same-origin',headers,body:body?JSON.stringify(body):undefined,
+   ...(signal?{signal,cache:'no-store',redirect:'error'}:{})})
  const result=await r.json().catch(()=>({}))
+ if(signal?.aborted)throw new DOMException('Запрос отменён','AbortError')
  if(!r.ok){
    if(r.status===401&&path!=='/api/login')showLogin()
-   throw new Error(r.status===429?'Слишком много попыток. Повторите позже.':result.detail||'Ошибка сервера '+r.status)
+   throw Object.assign(new Error(r.status===429?'Слишком много попыток. Повторите позже.':result?.detail||'Ошибка сервера '+r.status),{status:r.status})
  }
  return result
 }
 function showLogin(){
  const hadSession=Boolean(me)
+ if(hadSession)sessionChange?.postMessage('changed')
  me=null;page=null;inventory=[];views=[];loadId++
  close()
  shell.hidden=true
@@ -74,7 +82,9 @@ function header(){
  <button class="identity" data-action="account"><strong>${esc(me.user.substring(0,2).toUpperCase())}</strong><span>${esc(me.user)}<small>${esc(roles[me.role])}</small></span>${icon('settings')}</button>`
  $('#header').innerHTML=`${button('menu','','menu','plain menu-button','','Меню')}
    <form id="search" role="search">${icon('search',19)}<input name="q" type="search" placeholder="Поиск по событиям, активам, инцидентам" aria-label="Глобальный поиск" maxlength="150" autocomplete="off"><kbd>/</kbd></form>
-   <div class="right">${button('views','Представления','view','plain with-text','','Сохранённые представления')}
+   <div class="right">
+   <button type="button" data-action="advisor" class="advisor-link" aria-label="ИИ-помощник" aria-haspopup="dialog" aria-controls="advisor">${icon('advisor',19)}<span>ИИ<span>-помощник</span></span></button>
+   ${button('views','Представления','view','plain with-text','','Сохранённые представления')}
    ${button('device-changes','','bell','plain header-changes','','Изменения устройств')}
    ${button('theme','','moon','plain','','Сменить тему')}
    ${me.native?button('admin','','settings','plain','','Управление'):''}
@@ -82,6 +92,7 @@ function header(){
  theme()
 }
 async function start(profile){
+ advisor.close()
  me=profile
  try{
    await options()
@@ -154,7 +165,7 @@ async function load(silent=false){
     if(id!==loadId||!me)return
     const changed=page&&d.device_changes?.latest!==page.device_changes?.latest
     // A closed dialog restores focus to its opener. Keep keyboard navigation working when a device arrives.
-    const blocked=()=>modal.open||drawer.open||$('#filters').contains(document.activeElement)||
+    const blocked=()=>modal.open||drawer.open||advisor.visible||$('#filters').contains(document.activeElement)||
       (content.contains(document.activeElement)&&!(changed&&document.activeElement.matches('button[data-action]')))
     if(silent&&blocked())return
     if(changed){
@@ -186,6 +197,7 @@ async function load(silent=false){
  }finally{if(id===loadId)content.removeAttribute('aria-busy')}
 }
 function display(el,title,body){
+ advisor.close()
  const id=el.id
  el.innerHTML=`<div class="dialoghead"><h2 id="${id}-heading">${esc(title)}</h2>${button('close','','close','plain',id,'Закрыть')}</div><div class="inside"><div class="error" role="alert"></div>${body}</div>`
  if(!el.open)el.showModal()
@@ -295,7 +307,7 @@ function updateHostLabel(recent){
 }
 let pulsePending=false
 async function watchArrival(){
- if(!me||pulsePending||document.hidden||modal.open)return
+ if(!me||pulsePending||document.hidden||modal.open||advisor.visible)return
  const viewer=me
  const target=drawer.open?$('#device-live'):null
  const note=drawer.open?$('#review-update'):null
@@ -415,7 +427,10 @@ async function viewEvent(id){
    <div class="row wrap">${e.original&&['admin','analyst','ot'].includes(me.role)?button('open-case','Создать инцидент','plus','primary',id):''}${button('filter-asset','История узла','list','tool',e.asset)}${button('source','По источнику','filter','tool',e.source)}</div>`)
 }
 async function viewCase(id){
+ advisor.close()
+ const viewer=me
  const c=await api('/api/incidents/'+id)
+ if(!viewer||viewer!==me)return
  let edit=''
  if(['admin','analyst','ot'].includes(me.role))edit=`<h3>Обработка</h3><form id="edit-case" data-id="${id}" data-version="${c.version}">
    <div class="pair">${choose('status','Статус',statuses,c.status)}
@@ -426,7 +441,8 @@ async function viewCase(id){
  const changes={manual:'Открыто аналитиком',open:'Создан инцидент',group:'Добавлены свидетельства',edit:'Изменена карточка'}
  const timeline=c.timeline.map(x=>`<li><small>${dates(x.ts)} · ${esc(x.actor)}</small><strong>${esc(changes[x.action]||x.action)}</strong>
    ${Object.entries(x.info).map(([k,v])=>'<div>'+esc(labels[k]||k)+' · '+(k==='event'?item('event',v,v.slice(0,12)):esc(Array.isArray(v)?v.map(a=>statuses[a]||a||'—').join(' → '):text(v)))+'</div>').join('')}</li>`).join('')
- detail('Инцидент · '+id.slice(0,8).toUpperCase(),`<div class="row">${prio(c.priority,true)}${badge(c.status)}${c.synthetic?'СИНТЕТИКА':''}</div><h3>${esc(c.title)}</h3>
+ detail('Инцидент · '+id.slice(0,8).toUpperCase(),`<div class="row wrap">${prio(c.priority,true)}${badge(c.status)}${c.synthetic?'СИНТЕТИКА':''}
+   ${button('advisor-case','Разобрать с ИИ','advisor','advisor-link',id)}</div><h3 id="case-title">${esc(c.title)}</h3>
    ${item('asset',c.asset,readAsset(c.asset))}
    ${list({id:c.id,site:c.site,zone:c.zone,rule:c.rule,owner:c.owner||'Не назначен',first_seen:dates(c.first_seen),last_seen:dates(c.last_seen),occurrences:c.occurrences,'MITRE ATT&CK':c.mitre||'Нет привязки'})}
    ${exportLinks(id,'case-report')}${edit}
@@ -495,8 +511,11 @@ async function act(el){
  switch(el.dataset.action){
  case 'close':return $('#'+v).close()
  case 'menu':shell.classList.toggle('menu-open');return
+ case 'advisor':return me&&advisor.open({incidents:page?.incidents||[]})
+ case 'advisor-case':return me&&drawer.open&&advisor.open({id:v,title:$('#case-title')?.textContent})
+ case 'advisor-connection':return me?.native&&drawer.open&&advisor.open({connection:true})
  case 'theme':dark=!dark;localStorage.setItem('soc-theme',dark?'dark':'light');return theme()
- case 'logout':await api('/api/logout','POST');return showLogin()
+ case 'logout':advisor.close();await api('/api/logout','POST');return showLogin()
  case 'account':return account()
  case 'goto':return navigate({section:v},true)
  case 'events':return navigate({section:'reports'},true)
@@ -593,6 +612,7 @@ async function submitForm(form){
  case 'auth':{
    $('#auth-error').textContent=''
    const info=await api('/api/login','POST',values)
+   sessionChange?.postMessage('changed')
    form.reset()
    return start(info)
  }
@@ -701,7 +721,7 @@ document.addEventListener('keydown',e=>{
  if(!me)return
  if(e.key==='Escape')shell.classList.remove('menu-open')
  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.bucket')){e.preventDefault();act(e.target).catch(error)}
- if(e.key==='/'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!modal.open&&!drawer.open&&!e.target.matches('input,textarea,select')){
+ if(e.key==='/'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!modal.open&&!drawer.open&&!advisor.visible&&!e.target.matches('input,textarea,select')){
     e.preventDefault();$('#search input').focus()
  }
 })
@@ -724,8 +744,8 @@ for(const event of ['keydown','pointerdown','wheel'])document.addEventListener(e
 setInterval(async()=>{
  if(!me)return
  const elapsed=Date.now()-lastAction
- if(elapsed>me.session_minutes*60000){try{await api('/api/logout','POST')}catch{}showLogin();return}
- if(document.hidden||drawer.open||modal.open||elapsed>55000||$('#content').getAttribute('aria-busy')==='true')return
+ if(elapsed>me.session_minutes*60000){advisor.close();try{await api('/api/logout','POST')}catch{}showLogin();return}
+ if(document.hidden||drawer.open||modal.open||advisor.visible||elapsed>55000||$('#content').getAttribute('aria-busy')==='true')return
  try{await load(true)}catch(ex){error(ex)}
 },30000)
 theme()
