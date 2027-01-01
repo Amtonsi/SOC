@@ -9,7 +9,7 @@
 ## Материалы
 
 - [Полная статья с иллюстрациями](../article.md) · [Версия для Word](../documents/article.docx) · [PDF](../documents/article.pdf)
-- [Выпуск 0.1.6 и контрольные суммы](https://github.com/Amtonsi/SOC/releases/tag/v0.1.6) · [Архив для установки](https://github.com/Amtonsi/SOC/releases/download/v0.1.6/SOC-0.1.6.tar.gz)
+- [Выпуск 0.1.6 и контрольные суммы](https://github.com/Amtonsi/SOC/releases/tag/v0.1.6) · [Архив для установки](https://github.com/Amtonsi/SOC/releases/download/v0.1.6/SOC-0.1.6.tar.gz) · [SHA-256 архива](https://github.com/Amtonsi/SOC/releases/download/v0.1.6/SOC-0.1.6.tar.gz.sha256)
 - [Руководство с полным листингом и журналом испытаний](https://github.com/Amtonsi/SOC/releases/download/v0.1.6/SOC-0.1.6-docs.zip) · [Результаты проверок](../verification/README.md) · [Матрица переноса 26 функций](../verification/transfer.md)
 - [Подготовка автономного комплекта](../distribution/README.md) · [Пример конфигурации](../config/site.example.json) · [Состав установки](../compose.yaml)
 - [Рабочие станции](../agents/) · [Настройки](../config/) · [Адаптеры](../adapters/) · [Правила](../rules/) · [Декодеры](../decoders/) · [Дашборды](../dashboards/)
@@ -62,7 +62,7 @@
 
 ## Установка
 
-Скачиваем архив выпуска и файл с его контрольной суммой. Для изолированной площадки предварительно [готовим носитель](../distribution/README.md). Сценарии подготовки входят в полный репозиторий и `SOC-laboratory.zip`. Каталог `offline` с образами и пакетами готовим отдельно. Сверяем SHA-256 его ведомости по независимому каналу. По [инструкции по установке](../README.md) готовим выделенный сервер. Команды выполняем с правами `root` в отдельном каталоге на новом сервере. До предварительного просмотра заполняем `/root/site.json` параметрами своей площадки.
+Скачиваем архив выпуска и файл с его контрольной суммой в один каталог. Для изолированной площадки предварительно [готовим носитель](../distribution/README.md). Сценарии подготовки входят в полный репозиторий и `SOC-laboratory.zip`. Каталог `offline` с образами и пакетами готовим отдельно. Сверяем SHA-256 его ведомости по независимому каналу. По [инструкции по установке](../README.md) готовим выделенный сервер. Команды выполняем с правами `root` в отдельном каталоге на новом сервере.
 
 ```sh
 set -eu
@@ -74,6 +74,14 @@ cd SOC-0.1.6
 sha256sum -c SHA256SUMS
 python3 -B -m ops.bundle verify /opt/offline
 ./bootstrap-host.sh --offline /opt/offline
+if [ ! -e /root/site.json ] && [ ! -L /root/site.json ]; then
+    install -m 600 config/site.example.json /root/site.json
+fi
+```
+
+Открываем `/root/site.json` в текстовом редакторе. Если файл уже существовал, команды выше сохраняют его без изменений. Задаём адреса сервера, сети управления и источников, часовой пояс и срок хранения. Для автоматического подключения сверяем разрешённые сети и профили [по примеру из статьи](../article.md#выделяем-сети). Затем проверяем план установки.
+
+```sh
 ./install.sh --config /root/site.json --preview
 ```
 
